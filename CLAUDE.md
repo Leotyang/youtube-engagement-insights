@@ -77,6 +77,20 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-11-19 (build):** Age options rebuilt on the Nov 19 snapshot for views AND likes, one notebook each, shared code
+  in `src/analysis_tools.py`; write-up in `docs/2026-11-19_trait_signal_findings.md`. `08` option 1 (+channel-bootstrap
+  band, eval v2), `09` option 2 = curve by format x size (17 pieces x 4 terms, TODO spec), `10` option 3 = value at day
+  1/3/5/7/14/30/60/90 (~950 tagged per early day), `11` compares every target, `12` trait importance, `13` pruning.
+  Findings: real traits beat shuffled under every target; on the same videos the target barely matters (<= 0.6 pps),
+  sample size does (with ~950 videos 79 traits lower CV R2). Options 1 and 2 tie (same projection error, gain, ranking
+  r = 1.00). Early ranks track later ones (within-channel Spearman with day 14: day 1 0.90, day 3 0.96). Chosen: option 1
+  (all 3,243 tagged videos): trait gain +0.36 pps views / +0.84 likes (~1.6% / 3.7% of within-channel variance), 13 / 17
+  strong traits. Top: suspense/cliffhanger, curiosity-gap hook, visual dependency (+15-17% per point), documentary;
+  promotional, commentary, podcast, relatability, news update, face on camera negative. Subject matter adds nothing
+  beyond channel. Pruning by tag quality (human triage, AI re-tag kappa, rarity): drop 5 (prank, compilation,
+  collaboration, high energy, on-screen text), redefine 14 (vague but signal, incl. the top traits), keep 60. Refit
+  without the 5: +0.38 / +0.87 pps (inside the random-drop range: costs nothing, not a real improvement); dropping all 25
+  'drop or redefine' loses signal (+0.20 / +0.64).
 - **2026-11-19:** Planning only, no new results. (1) Growth-curve evaluation redesigned for notebooks 08-10 (TODO.md
   has the spec): folds grouped by channel, one random observed pair per test video at horizons 7/14/21 days, metrics by
   start-age bucket vs no-growth, channel-bootstrap band on the curve plus an empirical prediction band. Predicting day 7
