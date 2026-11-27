@@ -20,6 +20,7 @@ Usage:
   python src/tag_videos.py --dry-run           queue size, video hours, estimated cost; no API calls
   python src/tag_videos.py --max-videos 3      small test
   python src/tag_videos.py                     whole queue (stops at MAX_SPEND_PER_RUN_USD / MAX_RUNTIME_MINUTES)
+  python src/tag_videos.py --per-channel 5000 --max-spend 20   backfill every eligible video, capped at $20 this run
   --env local (default) also appends a CSV backup; --env github writes BigQuery only
 """
 
@@ -75,6 +76,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--env", choices=["local", "github"], default="local")
 parser.add_argument("--max-videos", type=int, default=None, help="tag at most this many videos this run")
 parser.add_argument("--dry-run", action="store_true", help="print the queue and cost estimate, call nothing")
+parser.add_argument("--per-channel", type=int, default=MAX_VIDEOS_PER_CHANNEL,
+                    help=f"queue each channel's N most recent eligible videos (default {MAX_VIDEOS_PER_CHANNEL}); used for backfills")
+parser.add_argument("--max-spend", type=float, default=MAX_SPEND_PER_RUN_USD,
+                    help=f"stop before this run's estimated spend passes this many USD (default {MAX_SPEND_PER_RUN_USD})")
 args = parser.parse_args()
 
 LINEAR_SCALE = """Score every [0-4] trait on this universal scale. Read "X" as the trait being scored.
@@ -140,7 +145,7 @@ queue_rows = query_rows(bq_client, f"""
     ORDER BY channel_rank, channel_id""", [
     bigquery.ScalarQueryParameter("max_seconds", "FLOAT64", MAX_VIDEO_SECONDS),
     bigquery.ArrayQueryParameter("sheet_urls", "STRING", get_creators()["channel_url"].tolist()),
-    bigquery.ScalarQueryParameter("per_channel", "INT64", MAX_VIDEOS_PER_CHANNEL),
+    bigquery.ScalarQueryParameter("per_channel", "INT64", args.per_channel),
 ])
 if not queue_rows:
     sys.exit("No eligible videos in BigQuery `videos`. Run python src/ingest.py first.")
@@ -172,11 +177,11 @@ def estimate_cost(video_seconds, n_videos, n_requests):
 
 
 queue_seconds = df_queue["duration_seconds"].sum() if len(df_queue) else 0
-print(f"Eligible: {eligible} videos (<= {MAX_VIDEO_SECONDS / 60:.0f} min, top {MAX_VIDEOS_PER_CHANNEL} per channel); "
+print(f"Eligible: {eligible} videos (<= {MAX_VIDEO_SECONDS / 60:.0f} min, top {args.per_channel} per channel); "
       f"already tagged: {len(tagged_ids)}")
 print(f"This run: {len(df_queue)} videos from {df_queue['channel_id'].nunique() if len(df_queue) else 0} channels, "
       f"{queue_seconds / 3600:.1f} h of video, {len(batches)} requests, "
-      f"est ${estimate_cost(queue_seconds, len(df_queue), len(batches)):.2f} (cap ${MAX_SPEND_PER_RUN_USD} per run)")
+      f"est ${estimate_cost(queue_seconds, len(df_queue), len(batches)):.2f} (cap ${args.max_spend} per run)")
 if args.dry_run or not batches:
     sys.exit(0)
 
@@ -299,8 +304,8 @@ with ThreadPoolExecutor(max_workers=PARALLEL_REQUESTS) as pool:
                 batch = batches[next_batch]
                 batch_seconds = sum(video["duration_seconds"] for video in batch)
                 in_flight = sum(estimate_cost(seconds, len(videos), 1) for _, videos, seconds in running.values())
-                if spent + in_flight + estimate_cost(batch_seconds, len(batch), 1) > MAX_SPEND_PER_RUN_USD:
-                    stop_reason = f"the next request would pass the ${MAX_SPEND_PER_RUN_USD} per-run spend cap"
+                if spent + in_flight + estimate_cost(batch_seconds, len(batch), 1) > args.max_spend:
+                    stop_reason = f"the next request would pass the ${args.max_spend} per-run spend cap"
                     break
                 if minutes_left() < REQUEST_TIMEOUT_SECONDS / 60:
                     stop_reason = f"near the {MAX_RUNTIME_MINUTES}-minute runtime limit"

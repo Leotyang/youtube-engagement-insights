@@ -226,3 +226,5 @@ data/
 
 # Slide decks are shared outside the repo
 DSO_585_Brief_Deck.pptx
+# The dashboard reads its exported model files from the repo (aggregates of public YouTube data, no keys).
+!dashboard/model/*.csv

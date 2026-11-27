@@ -1,0 +1,75 @@
+{
+ "snapshot_date": "2026-11-26",
+ "min_age_days": 14,
+ "shorts_max_seconds": 180,
+ "videos": {
+  "Shorts": 2084,
+  "Long-form": 983
+ },
+ "tagged_videos_total": 3510,
+ "n_bootstraps": 200,
+ "alphas": {
+  "Shorts / views": 923.6708571873866,
+  "Shorts / likes": 621.0169418915616,
+  "Shorts / likes per 1k views": 417.53189365604044,
+  "Long-form / views": 923.6708571873866,
+  "Long-form / likes": 621.0169418915616,
+  "Long-form / likes per 1k views": 280.72162039411785
+ },
+ "cv_r2": [
+  {
+   "format": "Shorts",
+   "target": "views",
+   "age only": 0.026734678889720875,
+   "+ length/title/upload": 0.03628960808158403,
+   "+ traits": 0.05196601002643238,
+   "+ shuffled traits": 0.020489618158462897,
+   "boosted trees, all": 0.10555275501850629
+  },
+  {
+   "format": "Shorts",
+   "target": "likes",
+   "age only": 0.026868051028609164,
+   "+ length/title/upload": 0.0741142098167988,
+   "+ traits": 0.0808684331246206,
+   "+ shuffled traits": 0.04824907476174986,
+   "boosted trees, all": 0.11300928624260935
+  },
+  {
+   "format": "Shorts",
+   "target": "likes per 1k views",
+   "age only": -0.00010208643521032456,
+   "+ length/title/upload": 0.12476422388582535,
+   "+ traits": 0.18010449070742232,
+   "+ shuffled traits": 0.09345996592680603,
+   "boosted trees, all": 0.20048466503197196
+  },
+  {
+   "format": "Long-form",
+   "target": "views",
+   "age only": 0.0001884423136363722,
+   "+ length/title/upload": 0.014766876287391196,
+   "+ traits": 0.020601982604207158,
+   "+ shuffled traits": 0.0031966884924020935,
+   "boosted trees, all": -0.012391774437326687
+  },
+  {
+   "format": "Long-form",
+   "target": "likes",
+   "age only": 0.02863295998916058,
+   "+ length/title/upload": 0.05017215249262454,
+   "+ traits": 0.0558222689619021,
+   "+ shuffled traits": 0.023739108319885283,
+   "boosted trees, all": 0.04694999746704802
+  },
+  {
+   "format": "Long-form",
+   "target": "likes per 1k views",
+   "age only": 0.16743742325450578,
+   "+ length/title/upload": 0.18065255710375605,
+   "+ traits": 0.18408018377182192,
+   "+ shuffled traits": 0.11094746036566032,
+   "boosted trees, all": 0.32940648885895213
+  }
+ ]
+}
