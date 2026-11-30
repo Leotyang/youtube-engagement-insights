@@ -77,6 +77,31 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-11-27 to 11-30 (final week, Leo away):** Re-grounded on the creator question: "compared with my own typical
+  video, what can I change?" Uncontrollable factors (channel, age) are controlled, not studied; the deep age plans
+  (09/10, CV redesign, permutation/BH-FDR) are shelved. (1) Tagging backfill of every untagged video <= 30 min
+  (9,597 videos, est. $81, flash-lite, prompt and traits unchanged for consistency): `src/backfill_tags.py --budget 85`
+  (total budget read back from `llm_tagged` tokens, so restarts are safe; spend counted from `data/backfill_since.txt`).
+  First run hung for 2 days on dead sockets (the Cisco VPN interface resets every ~30 min); the runner now caps each
+  tagger run at 45 min and restarts it. $14 / 1,360 videos by Nov 30 00:55 UTC. (2) Model test on the 23 hand-tagged
+  videos (`analysis/human_vs_ai/model_test.py`, ~$9): exact / MAE / rank-per-trait vs human = flash-lite 3.1 (production)
+  0.63 / 0.56 / 0.57, flash-lite 3.5 0.65 / 0.50 / 0.58 ($0.04 per test video), Flash 3.8 0.38 / 0.74 / 0.48 (over-flags,
+  bias +0.47), Pro 3.1 preview 0.69 / 0.45 / 0.61 ($0.31 per test video, ~10x flash-lite); rank per video ~0.70 for
+  all. Decision: keep flash-lite (gains small on 23 videos; Pro re-tag of ~13K videos would cost >$1,000). (3)
+  `notebooks/11_creator_drivers.ipynb`: within-channel ridge per format (Shorts <= 180 s / long-form) x target (log
+  views, log likes, log likes per 1k views) on controllable features (79 traits ordinal, log2 length, title length,
+  tags, captions, paid placement, upload block and weekday) + log-age control, videos >= 14 days old; traits present in
+  < 3% of a format's videos or near-duplicates (r > 0.8) dropped. Importance = lift per typical step (trait 0 -> 2,
+  length doubled), range = 5th-95th percentile over 200 channel-bootstrap refits; "driver" = range excludes zero. On
+  3,510 tagged videos: within-channel CV R2 age only -> + metadata -> + traits: Shorts views 0.03 -> 0.04 -> 0.05
+  (shuffled traits 0.02), long-form views 0.00 -> 0.015 -> 0.02; like rate 0.18 for both. Views and likes drivers agree
+  (Spearman 0.83-0.88); like rate has different drivers. Drivers keep their sign under two other ways of handling age
+  (age >= 30 without control; all ages curve-normalized; Spearman 0.88-0.96). Boosted trees beat ridge for Shorts views
+  and long-form like rate (not length or trait-level non-linearity), kept as a stated limit. (4) `dashboard/app.py`
+  (Streamlit): creator + format, slider per feature starting at the creator's typical video, predicted views / likes /
+  like rate with a 90% bootstrap range, contribution chart, "Suggest 3 changes" (95% of refits must agree; traits move
+  <= 2 levels; never subject matter or 'drop or redefine' traits, which are marked ⚠). Reads `dashboard/model/` only.
+  Pushing from this machine needs the desktop keyring agent: `SSH_AUTH_SOCK=/run/user/1000/gcr/ssh git push`.
 - **2026-11-19:** Planning only, no new results. (1) Growth-curve evaluation redesigned for notebooks 08-10 (TODO.md
   has the spec): folds grouped by channel, one random observed pair per test video at horizons 7/14/21 days, metrics by
   start-age bucket vs no-growth, channel-bootstrap band on the curve plus an empirical prediction band. Predicting day 7

@@ -3,13 +3,30 @@
 Working notes for the next stage after YouTube ingestion. See [README.md](README.md) for
 the project overview and [CLAUDE.md](CLAUDE.md) for the status log.
 
-Last updated: 2026-11-19 (growth-curve CV redesign, model-free trait importance plan)
+Last updated: 2026-11-27 (final-week plan: tag the backlog, creator drivers notebook, dashboard)
 
 ---
 
 ## Task list
 
 Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
+
+**Final week (agreed 2026-11-27): help creators see what they control.** Uncontrollable factors (channel, age) are
+controlled, not studied; one model, one uncertainty method, one robustness check.
+- [ ] Tag the backlog: every untagged video <= 30 min (9,597 videos, 736 h, est. $81) with `gemini-3.1-flash-lite`,
+  unchanged prompt and traits (consistency with the 3,662 already tagged); `src/backfill_tags.py --budget 85`, started
+  2026-11-27 15:45 UTC, log in `data/backfill.log` ($14 / 1,360 videos by 11-30; restarted with a 45-min per-run cap after a VPN hang). Videos > 30 min (1,434, ~$160) stay untagged
+- [x] Model comparison on the 23 hand-tagged videos: `analysis/human_vs_ai/model_test.py` (results in CLAUDE.md; keep flash-lite)
+- [x] `11_creator_drivers`: within-channel ridge per format x target, lift per typical step, channel-bootstrap range,
+  robustness to age handling, export to `dashboard/model/` (first run on 3,510 tagged videos, 2026-11-27)
+- [x] Dashboard prototype `dashboard/app.py` (Streamlit): slider per feature, predicted change vs the creator's typical
+  video, Suggest 3 changes (never subject matter, the creator's niche)
+- [ ] Refit notebook 11 on the full tagged set once the backfill finishes; refresh the dashboard model files
+- [ ] Boosted trees beat ridge within channel for Shorts views and long-form like rate (combinations of traits and
+  metadata, not length or uneven trait levels): decide whether to mention it as a limit or add a 'flexible model' view
+- [x] Trait triage regenerated on the Ubuntu machine; the dashboard marks 'drop or redefine' traits with ⚠ and never suggests them
+- [ ] Deploy the dashboard (Streamlit Community Cloud from the public repo, needs Leo's login) and add screenshots to the README
+- [ ] Decide what to do with the remaining ~$140 of credit (tag the > 30 min videos? re-tag with a better model?)
 
 **Before meeting with Austin**
 - [ ] Set up Jira board
@@ -51,12 +68,12 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 - [x] Age as a confounder, three options compared: `notebooks/07_age_options.ipynb` (2026-11-12); option 2 (curve per channel, factor k) projects best and gives the same trait effects as option 1
 - [ ] Evaluate each age-normalization option in its own notebook (rebuild of 07 from scratch, all videos, snapshot pinned to 2026-11-13, same evaluation in each: 14-day projection held out by video and by channel, bias by start age, residual age trend, trait signal; metrics to `data/analysis/optionN_metrics.csv`)
   - [x] `08_age_option1_universal_curve`: one curve for every video, day-after-day growth chart (2026-11-13; beats no-growth only for snapshots under 14 days old, over-corrects old videos)
-  - [ ] `09_age_option2_curve_by_format_size`: 17 age-curve pieces x [1, Shorts, log subscribers, Shorts x log subscribers] (68 age terms, fitted on the daily log; no per-channel k)
-  - [ ] `10_age_option3_fixed_age`: views at exactly day 3/7/14/30/60/90
-  - [ ] Comparison notebook reading the three metrics files
+  - [ ] (shelved 2026-11-27: final week focuses on creator drivers) `09_age_option2_curve_by_format_size`: 17 age-curve pieces x [1, Shorts, log subscribers, Shorts x log subscribers] (68 age terms, fitted on the daily log; no per-channel k)
+  - [ ] (shelved 2026-11-27: final week focuses on creator drivers) `10_age_option3_fixed_age`: views at exactly day 3/7/14/30/60/90
+  - [ ] (shelved 2026-11-27: final week focuses on creator drivers) Comparison notebook reading the three metrics files
 - [ ] Fit the growth curve on median (not mean) log growth: both curves over-project videos 21+ days old, where no-growth is more accurate (confirmed in `08` on the Nov 13 snapshot: no-growth wins from day 14, and normalized views fall with age within channel)
-- [ ] Redesign the growth-curve evaluation (agreed 2026-11-19; applies to notebooks 08-10): 5 folds grouped by CHANNEL; curve fitted only on training channels' day-to-day pairs; per test video ONE randomly sampled observed pair (start age s, target s + h) for h = 7, 14, 21 (both endpoints observed, no 'consecutive' requirement, so the Nov 8 gap doesn't drop videos); project forward and backward (same |log error|, sign flipped); report typical error exp(median |log err|) - 1 and bias (mean log err) vs the no-growth baseline BY start-age bucket (1-3, 4-7, 8-14, 15-30, 31-90, 91+ days) and horizon, never only pooled (old videos dominate and are trivial). Plot the curve with (a) a channel-bootstrap confidence band and (b) a prediction band = 10th-90th percentile of held-out log errors by age
-- [ ] Model-free trait importance (agreed 2026-11-19), on age-normalized log views, traits limited to the 'trust' and 'recalibrate' triage groups (flag 'drop' traits separately): (1) within-channel contrast: per channel, median of trait >= 2 minus trait = 0, averaged across channels weighted by count; permutation test (shuffle the trait within channel, 1,000 times) for p-values; Benjamini-Hochberg FDR across traits; share of channels agreeing in sign; (2) Spearman between the 0-4 score and each video's within-channel percentile rank; then compare the trait ranking with the ridge coefficients (Spearman between the two lists). Later: lift among each channel's top-20% videos, coarsened exact matching for the top 5-10 traits, day 1->7 growth by trait
+- [ ] (shelved 2026-11-27: final week focuses on creator drivers) Redesign the growth-curve evaluation (agreed 2026-11-19; applies to notebooks 08-10): 5 folds grouped by CHANNEL; curve fitted only on training channels' day-to-day pairs; per test video ONE randomly sampled observed pair (start age s, target s + h) for h = 7, 14, 21 (both endpoints observed, no 'consecutive' requirement, so the Nov 8 gap doesn't drop videos); project forward and backward (same |log error|, sign flipped); report typical error exp(median |log err|) - 1 and bias (mean log err) vs the no-growth baseline BY start-age bucket (1-3, 4-7, 8-14, 15-30, 31-90, 91+ days) and horizon, never only pooled (old videos dominate and are trivial). Plot the curve with (a) a channel-bootstrap confidence band and (b) a prediction band = 10th-90th percentile of held-out log errors by age
+- [ ] (shelved 2026-11-27: final week focuses on creator drivers) Model-free trait importance (agreed 2026-11-19), on age-normalized log views, traits limited to the 'trust' and 'recalibrate' triage groups (flag 'drop' traits separately): (1) within-channel contrast: per channel, median of trait >= 2 minus trait = 0, averaged across channels weighted by count; permutation test (shuffle the trait within channel, 1,000 times) for p-values; Benjamini-Hochberg FDR across traits; share of channels agreeing in sign; (2) Spearman between the 0-4 score and each video's within-channel percentile rank; then compare the trait ranking with the ridge coefficients (Spearman between the two lists). Later: lift among each channel's top-20% videos, coarsened exact matching for the top 5-10 traits, day 1->7 growth by trait
 - [ ] Revisit option 3 (views at a fixed age) in about a month, when each age has more tagged videos and the same videos are seen at days 3, 7, 14, 30
 - [ ] Test trait x age interactions on a shortlist (do some traits pay off later, 'evergreen'?)
 - [ ] Collect 30-50 more hand-tagged videos through the class form (only 2 form submissions so far), focused on the 51 recalibrate / drop-or-redefine traits

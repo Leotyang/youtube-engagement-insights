@@ -16,19 +16,17 @@ DSO 585 (Data-Driven Consulting); background and research questions are in [docs
 
 ## Status
 
-Ongoing project. As of 2026-10-22:
+Ongoing project. As of 2026-11-27:
 
 | | |
 |---|---|
 | **Working** | Nightly ingest of channels, videos and daily engagement snapshots into BigQuery (GitHub Actions) |
-| | Nightly LLM tagging of new videos on 79 traits, with spend and runtime caps |
-| | Analysis notebooks: EDA, OLS baseline, Lasso with 5-fold cross-validation, AI-vs-human tag agreement |
-| **In progress** | Normalizing engagement for video age, using the daily snapshots (needs a few weeks of history) |
-| | Updating the notebooks to the current pipeline (pin a snapshot date so results are reproducible) |
-| | Evaluating tag quality through downstream model performance and tag-twice consistency |
-| **Planned** | Sentiment features (TODO: define the source) |
-| | Per-creator dashboard with a slider per trait |
-| | Audience-segment models and a recommender that suggests trait changes for a creator's next video |
+| | Nightly LLM tagging of new videos on 79 traits, with spend and runtime caps; a one-off backfill (`src/backfill_tags.py`) tags every video of 30 minutes or less |
+| | Creator drivers (`notebooks/11_creator_drivers.ipynb`): which controllable features go with more views and likes, compared within each channel |
+| | Dashboard prototype (`dashboard/app.py`): a slider per feature and the predicted change for a chosen creator |
+| **In progress** | Refit on the fully tagged dataset (~13,000 videos) once the backfill finishes |
+| **Planned** | Hosted dashboard (Streamlit Community Cloud) |
+| | Audience-segment models |
 
 ## How it works
 
@@ -96,15 +94,23 @@ Checking logs and troubleshooting failed runs: [GIT_WORKFLOW.md § 8](GIT_WORKFL
 
 ## Using the dashboard
 
-Not built yet.
+```bash
+pip install -r requirements-notebooks.txt streamlit
+streamlit run dashboard/app.py
+```
 
-<!-- TODO: screenshot of the dashboard once it exists -->
-`[Screenshot placeholder: per-creator dashboard]`
+1. Pick a format (long-form or Shorts) and a creator in the sidebar. Every slider starts at that creator's typical
+   video (the median of their videos at least 14 days old).
+2. Move a slider. The cards show the predicted views, likes and likes per 1,000 views compared with the typical video,
+   with a 90% range from 200 refits on resampled channels. "Where the change comes from" splits the change by feature.
+3. **Suggest 3 changes** picks the three single changes with the largest predicted gain that at least 95% of the
+   refits agree on. Traits move at most two levels; subject-matter traits (the creator's niche) and traits whose AI
+   tags disagreed with human tags (marked ⚠) are never suggested.
 
-TODO: describe each view and slider once built. The plan: pick a creator, move a slider per trait
-(0-4), and see the model's predicted change in views, relative to that creator's typical video.
+The dashboard reads the model files that notebook 11 exports to `dashboard/model/`; it never queries BigQuery.
+Estimates are associations in past data, not guaranteed results.
 
-Until then, results live in the notebooks (see Results so far).
+<!-- TODO: screenshot of the dashboard -->
 
 ## Data
 
@@ -189,13 +195,16 @@ Dashboard: TODO (not built yet).
 src/
   config.py          hand-maintained settings: sheet, BigQuery, scope, model, budget
   ingest.py          nightly ingest and daily snapshots
-  tag_videos.py      Gemini trait tagging
+  tag_videos.py      Gemini trait tagging (--per-channel / --max-spend for backfills)
+  backfill_tags.py   repeats tag_videos.py under one total budget
   youtube_api.py     YouTube Data API wrappers
   bigquery_io.py     BigQuery reads, writes, snapshot tables
   sheet.py           creator list from the Google Sheet
   traits.py          trait list from the Google Sheet
 notebooks/           00 EDA, 01 OLS baseline, 02 Lasso, 03 AI vs manual tags, 04-06 professor-meeting analysis,
-                     07 age options as presented (2026-11-12), 08-10 one notebook per age-normalization option
+                     07 age options as presented (2026-11-12), 08 universal growth curve, 11 creator drivers (exports the
+                     dashboard model)
+dashboard/           app.py (Streamlit) and model/ (effects, bootstrap refits, channel profiles from notebook 11)
 apps_script/         build_tagging_form.gs: Google Form for human trait tagging, synced to the sheet
 docs/                PROPOSAL.md (original project proposal)
 TODO.md              task list and open questions

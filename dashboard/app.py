@@ -16,6 +16,7 @@ TARGETS = ["views", "likes", "likes per 1k views"]
 MAX_TRAIT_MOVE = 2
 SUGGESTIONS = 3
 NICHE_GROUPS = ["Subject Matter"]
+UNRELIABLE = "drop or redefine"
 UPLOAD_BLOCKS = ["night (0-6)", "morning (6-12)", "afternoon (12-18)", "evening (18-24)"]
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -116,13 +117,14 @@ if st.session_state.get("loaded_for") != state_key:
 def suggest():
     """Best single-feature moves from the typical video, ranked by predicted gain on the chosen metric; a move counts
     only if at least 95% of bootstrap refits agree it helps (the same bar as a 'clear effect'). Traits move at most MAX_TRAIT_MOVE levels; subject-matter
-    traits (the creator's niche) are never suggested."""
+    traits (the creator's niche) and traits whose AI tags disagreed with human tags are never suggested."""
     draws = bootstrap[(format_name, sort_target)]
     base = as_feature_vector(typical)
     candidates = []
     for feature in features:
         kind = df_feature_info.loc[feature, "kind"]
-        if kind in ["trait", "trait_binary"] and df_feature_info.loc[feature, "group"] in NICHE_GROUPS:
+        if kind in ["trait", "trait_binary"] and (df_feature_info.loc[feature, "group"] in NICHE_GROUPS
+                                                  or df_feature_info.loc[feature, "triage"] == UNRELIABLE):
             continue
         if kind in ["trait", "trait_binary"]:
             top = int(df_feature_info.loc[feature, "slider_max"])
@@ -208,7 +210,8 @@ with left:
 
 with right:
     st.subheader("Content traits (0 = absent ... 4 = the whole video is this)")
-    st.caption("Subject-matter traits are your niche: you can explore them, but Suggest never changes them.")
+    st.caption("Subject-matter traits are your niche: you can explore them, but Suggest never changes them. "
+               "⚠ marks traits where the AI's tags did not match human tags on hand-checked videos; treat those effects with care.")
     trait_features = [feature for feature in features if df_feature_info.loc[feature, "kind"] in ["trait", "trait_binary"]]
     if not show_all:
         trait_features = [feature for feature in trait_features if df_rank.loc[feature, "driver"]]
@@ -220,6 +223,8 @@ with right:
             for feature in group_features:
                 top = int(df_feature_info.loc[feature, "slider_max"])
                 label = f"{df_feature_info.loc[feature, 'label']}  ·  {df_rank.loc[feature, 'lift']:+.0%}"
+                if df_feature_info.loc[feature, "triage"] == UNRELIABLE:
+                    label += "  ·  ⚠ AI tag less reliable"
                 help_text = f"{df_feature_info.loc[feature, 'definition']}\n\n{effect_text(feature)}. Your typical: {typical[feature]:.0f}"
                 values[feature] = float(st.slider(label, 0, top, key=f"w_{feature}", help=help_text))
     if not trait_features:

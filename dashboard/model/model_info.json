@@ -3,73 +3,73 @@
  "min_age_days": 14,
  "shorts_max_seconds": 180,
  "videos": {
-  "Shorts": 2084,
-  "Long-form": 983
+  "Shorts": 2114,
+  "Long-form": 993
  },
- "tagged_videos_total": 3510,
+ "tagged_videos_total": 3550,
  "n_bootstraps": 200,
  "alphas": {
   "Shorts / views": 923.6708571873866,
   "Shorts / likes": 621.0169418915616,
-  "Shorts / likes per 1k views": 417.53189365604044,
-  "Long-form / views": 923.6708571873866,
+  "Shorts / likes per 1k views": 621.0169418915616,
+  "Long-form / views": 1373.8237958832638,
   "Long-form / likes": 621.0169418915616,
-  "Long-form / likes per 1k views": 280.72162039411785
+  "Long-form / likes per 1k views": 417.53189365604044
  },
  "cv_r2": [
   {
    "format": "Shorts",
    "target": "views",
-   "age only": 0.026734678889720875,
-   "+ length/title/upload": 0.03628960808158403,
-   "+ traits": 0.05196601002643238,
-   "+ shuffled traits": 0.020489618158462897,
-   "boosted trees, all": 0.10555275501850629
+   "age only": 0.027652922019626637,
+   "+ length/title/upload": 0.03113605669778512,
+   "+ traits": 0.04548411190240627,
+   "+ shuffled traits": 0.014908504927080807,
+   "boosted trees, all": 0.062180200200993505
   },
   {
    "format": "Shorts",
    "target": "likes",
-   "age only": 0.026868051028609164,
-   "+ length/title/upload": 0.0741142098167988,
-   "+ traits": 0.0808684331246206,
-   "+ shuffled traits": 0.04824907476174986,
-   "boosted trees, all": 0.11300928624260935
+   "age only": 0.027497584367455086,
+   "+ length/title/upload": 0.07129758286297827,
+   "+ traits": 0.07678035753406184,
+   "+ shuffled traits": 0.04940969763184643,
+   "boosted trees, all": 0.09572045153911504
   },
   {
    "format": "Shorts",
    "target": "likes per 1k views",
-   "age only": -0.00010208643521032456,
-   "+ length/title/upload": 0.12476422388582535,
-   "+ traits": 0.18010449070742232,
-   "+ shuffled traits": 0.09345996592680603,
-   "boosted trees, all": 0.20048466503197196
+   "age only": 6.601851786580681e-06,
+   "+ length/title/upload": 0.11043976055499309,
+   "+ traits": 0.170397989986746,
+   "+ shuffled traits": 0.08421169270213509,
+   "boosted trees, all": 0.16745315198110225
   },
   {
    "format": "Long-form",
    "target": "views",
-   "age only": 0.0001884423136363722,
-   "+ length/title/upload": 0.014766876287391196,
-   "+ traits": 0.020601982604207158,
-   "+ shuffled traits": 0.0031966884924020935,
-   "boosted trees, all": -0.012391774437326687
+   "age only": -0.0011743916824393796,
+   "+ length/title/upload": 0.013323395662240878,
+   "+ traits": 0.018103275178219014,
+   "+ shuffled traits": 0.00029858166946350006,
+   "boosted trees, all": -0.007598756929538486
   },
   {
    "format": "Long-form",
    "target": "likes",
-   "age only": 0.02863295998916058,
-   "+ length/title/upload": 0.05017215249262454,
-   "+ traits": 0.0558222689619021,
-   "+ shuffled traits": 0.023739108319885283,
-   "boosted trees, all": 0.04694999746704802
+   "age only": 0.017058522826022625,
+   "+ length/title/upload": 0.0337173848346282,
+   "+ traits": 0.046002349199850155,
+   "+ shuffled traits": -0.0024374607274380853,
+   "boosted trees, all": 0.049901643604413536
   },
   {
    "format": "Long-form",
    "target": "likes per 1k views",
-   "age only": 0.16743742325450578,
-   "+ length/title/upload": 0.18065255710375605,
-   "+ traits": 0.18408018377182192,
-   "+ shuffled traits": 0.11094746036566032,
-   "boosted trees, all": 0.32940648885895213
+   "age only": 0.14694104653515266,
+   "+ length/title/upload": 0.1438612335816749,
+   "+ traits": 0.1363486052953599,
+   "+ shuffled traits": 0.0924643389761446,
+   "boosted trees, all": 0.2554390235735785
   }
  ]
 }
