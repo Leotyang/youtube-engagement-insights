@@ -1,0 +1,63 @@
+# One-off backfill: tag every eligible video (not just each channel's newest 50) under one total budget, on GitHub's
+# runners so it keeps going when the laptop is off. src/backfill_tags.py does the work; spend is read back from
+# llm_tagged since BACKFILL_SINCE, so the three chained jobs (a job may run at most 6 h) and any rerun share one budget.
+# Triggered by pushing this file to the branch below (schedule / Run workflow only work on the default branch).
+name: Backfill tags
+
+on:
+  push:
+    branches: [leotyang/pipeline]
+    paths: [.github/workflows/backfill_tags.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Same group as the nightly "Tag videos": two taggers at once would pick the same queue and tag videos twice.
+concurrency:
+  group: tag-videos
+  cancel-in-progress: false
+
+env:
+  BACKFILL_BUDGET_USD: "85"
+  BACKFILL_SINCE: "2026-11-27T15:44:01Z"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  part1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps: &backfill
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Write Google service-account key
+        env:
+          GCP_KEY_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$GCP_KEY_JSON" > "$RUNNER_TEMP/gcp-key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gcp-key.json" >> "$GITHUB_ENV"
+
+      # Stop before the 6-hour job limit; whatever a stopped run had not yet written is simply re-queued next part.
+      - name: Backfill (up to 5.5 h)
+        run: timeout 330m python src/backfill_tags.py --budget "$BACKFILL_BUDGET_USD" --since "$BACKFILL_SINCE" || [ $? -eq 124 ]
+
+  part2:
+    needs: part1
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps: *backfill
+
+  part3:
+    needs: part2
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps: *backfill
