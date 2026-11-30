@@ -101,7 +101,10 @@ short; this is a running log, not a report.
   (Streamlit): creator + format, slider per feature starting at the creator's typical video, predicted views / likes /
   like rate with a 90% bootstrap range, contribution chart, "Suggest 3 changes" (95% of refits must agree; traits move
   <= 2 levels; never subject matter or 'drop or redefine' traits, which are marked ⚠). Reads `dashboard/model/` only.
-  Pushing from this machine needs the desktop keyring agent: `SSH_AUTH_SOCK=/run/user/1000/gcr/ssh git push`.
+  Pushing from this machine needs the desktop keyring agent: `SSH_AUTH_SOCK=/run/user/1000/gcr/ssh git push`
+  (the key has a passphrase; the keyring asks for it once per login). On 11-30 the backfill moved to GitHub Actions
+  (`.github/workflows/backfill_tags.yml`, triggered by pushing that file to `leotyang/pipeline`; same concurrency group
+  as the nightly tagger) after $35 / 3,338 videos locally.
 - **2026-11-19:** Planning only, no new results. (1) Growth-curve evaluation redesigned for notebooks 08-10 (TODO.md
   has the spec): folds grouped by channel, one random observed pair per test video at horizons 7/14/21 days, metrics by
   start-age bucket vs no-growth, channel-bootstrap band on the curve plus an empirical prediction band. Predicting day 7
