@@ -14,7 +14,7 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 **Final week (agreed 2026-11-27): help creators see what they control.** Uncontrollable factors (channel, age) are
 controlled, not studied; one model, one uncertainty method, one robustness check.
 - [ ] Tag the backlog: every untagged video <= 30 min (9,597 videos, 736 h, est. $81) with `gemini-3.1-flash-lite`,
-  unchanged prompt and traits (consistency with the 3,662 already tagged); `src/backfill_tags.py --budget 85`, started
+  unchanged prompt and traits (consistency with the 3,662 already tagged); `src/backfill_tags.py --budget 85` (raised to $100 on 11-30 to finish the queue), started
   2026-11-27 15:45 UTC, log in `data/backfill.log` ($14 / 1,360 videos by 11-30; restarted with a 45-min per-run cap after a VPN hang; $35 / 3,338 videos when it moved to GitHub Actions on 11-30, workflow `backfill_tags.yml`, three chained 5.5 h jobs). Videos > 30 min (1,434, ~$160) stay untagged
 - [x] Model comparison on the 23 hand-tagged videos: `analysis/human_vs_ai/model_test.py` (results in CLAUDE.md; keep flash-lite)
 - [x] `11_creator_drivers`: within-channel ridge per format x target, lift per typical step, channel-bootstrap range,

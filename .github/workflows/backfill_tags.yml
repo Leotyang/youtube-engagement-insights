@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BACKFILL_BUDGET_USD: "85"
+  BACKFILL_BUDGET_USD: "100"
   BACKFILL_SINCE: "2026-11-27T15:44:01Z"
   PYTHONUNBUFFERED: "1"
 
