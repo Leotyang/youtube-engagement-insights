@@ -77,10 +77,46 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-03:** Merged the two computers' `leotyang/pipeline` histories. The 2026-11-27 entry below calls 09/10 and
+  the CV redesign "shelved" because that machine never saw this one's 2026-11-19 commits: they were built (08-13, see
+  the 2026-11-19 (build) entry). The age-option comparison notebook was renamed `11_age_options_trait_signal` ->
+  `14_age_options_trait_signal`, since `11_creator_drivers` took number 11. Backfill finished on 2026-11-30: every
+  video <= 30 min on the sheet's channels is tagged (13,312 of 13,312; 13,463 rows incl. removed channels), ~$132
+  of tagging in total at list price, trait list and prompt unchanged. Nightly ingest and tagging missed 2026-12-01
+  (GitHub skipped the schedule; snapshot days now 43, gaps Nov 8 and Dec 1). Next: refit `11_creator_drivers` on the
+  full tagged set and refresh `dashboard/model/`.
+- **2026-11-27 to 11-30 (final week, Leo away):** Re-grounded on the creator question: "compared with my own typical
+  video, what can I change?" Uncontrollable factors (channel, age) are controlled, not studied; the deep age plans
+  (09/10, CV redesign, permutation/BH-FDR) are shelved. (1) Tagging backfill of every untagged video <= 30 min
+  (9,597 videos, est. $81, flash-lite, prompt and traits unchanged for consistency): `src/backfill_tags.py --budget 85`
+  (total budget read back from `llm_tagged` tokens, so restarts are safe; spend counted from `data/backfill_since.txt`).
+  First run hung for 2 days on dead sockets (the Cisco VPN interface resets every ~30 min); the runner now caps each
+  tagger run at 45 min and restarts it. $14 / 1,360 videos by Nov 30 00:55 UTC. (2) Model test on the 23 hand-tagged
+  videos (`analysis/human_vs_ai/model_test.py`, ~$9): exact / MAE / rank-per-trait vs human = flash-lite 3.1 (production)
+  0.63 / 0.56 / 0.57, flash-lite 3.5 0.65 / 0.50 / 0.58 ($0.04 per test video), Flash 3.8 0.38 / 0.74 / 0.48 (over-flags,
+  bias +0.47), Pro 3.1 preview 0.69 / 0.45 / 0.61 ($0.31 per test video, ~10x flash-lite); rank per video ~0.70 for
+  all. Decision: keep flash-lite (gains small on 23 videos; Pro re-tag of ~13K videos would cost >$1,000). (3)
+  `notebooks/11_creator_drivers.ipynb`: within-channel ridge per format (Shorts <= 180 s / long-form) x target (log
+  views, log likes, log likes per 1k views) on controllable features (79 traits ordinal, log2 length, title length,
+  tags, captions, paid placement, upload block and weekday) + log-age control, videos >= 14 days old; traits present in
+  < 3% of a format's videos or near-duplicates (r > 0.8) dropped. Importance = lift per typical step (trait 0 -> 2,
+  length doubled), range = 5th-95th percentile over 200 channel-bootstrap refits; "driver" = range excludes zero. On
+  3,510 tagged videos: within-channel CV R2 age only -> + metadata -> + traits: Shorts views 0.03 -> 0.04 -> 0.05
+  (shuffled traits 0.02), long-form views 0.00 -> 0.015 -> 0.02; like rate 0.18 for both. Views and likes drivers agree
+  (Spearman 0.83-0.88); like rate has different drivers. Drivers keep their sign under two other ways of handling age
+  (age >= 30 without control; all ages curve-normalized; Spearman 0.88-0.96). Boosted trees beat ridge for Shorts views
+  and long-form like rate (not length or trait-level non-linearity), kept as a stated limit. (4) `dashboard/app.py`
+  (Streamlit): creator + format, slider per feature starting at the creator's typical video, predicted views / likes /
+  like rate with a 90% bootstrap range, contribution chart, "Suggest 3 changes" (95% of refits must agree; traits move
+  <= 2 levels; never subject matter or 'drop or redefine' traits, which are marked ⚠). Reads `dashboard/model/` only.
+  Pushing from this machine needs the desktop keyring agent: `SSH_AUTH_SOCK=/run/user/1000/gcr/ssh git push`
+  (the key has a passphrase; the keyring asks for it once per login). On 11-30 the backfill moved to GitHub Actions
+  (`.github/workflows/backfill_tags.yml`, triggered by pushing that file to `leotyang/pipeline`; same concurrency group
+  as the nightly tagger) after $35 / 3,338 videos locally.
 - **2026-11-19 (build):** Age options rebuilt on the Nov 19 snapshot for views AND likes, one notebook each, shared code
   in `src/analysis_tools.py`; write-up in `docs/2026-11-19_trait_signal_findings.md`. `08` option 1 (+channel-bootstrap
   band, eval v2), `09` option 2 = curve by format x size (17 pieces x 4 terms, TODO spec), `10` option 3 = value at day
-  1/3/5/7/14/30/60/90 (~950 tagged per early day), `11` compares every target, `12` trait importance, `13` pruning.
+  1/3/5/7/14/30/60/90 (~950 tagged per early day), `14` (was `11`) compares every target, `12` trait importance, `13` pruning.
   Findings: real traits beat shuffled under every target; on the same videos the target barely matters (<= 0.6 pps),
   sample size does (with ~950 videos 79 traits lower CV R2). Options 1 and 2 tie (same projection error, gain, ranking
   r = 1.00). Early ranks track later ones (within-channel Spearman with day 14: day 1 0.90, day 3 0.96). Chosen: option 1

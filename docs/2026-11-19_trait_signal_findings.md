@@ -9,11 +9,11 @@ Shorts, publish time, title and description length, tags, captions, paid placeme
 | `08_age_option1_universal_curve` | Option 1: one growth curve per metric (views, likes), channel-bootstrap band, evaluation v2 |
 | `09_age_option2_curve_by_format_size` | Option 2: curve = 17 age pieces x [1, Shorts, log subscribers, Shorts x log subscribers] |
 | `10_age_option3_fixed_age` | Option 3: views / likes at exactly day 1, 3, 5, 7, 14, 30, 60, 90 |
-| `11_age_options_trait_signal` | All candidate targets on the same trait-signal yardsticks |
+| `14_age_options_trait_signal` (was `11_...`) | All candidate targets on the same trait-signal yardsticks |
 | `12_trait_importance` | Per-trait signal under the chosen target, three ways, plus per category |
 | `13_trait_pruning` | Tag-quality checks per trait, keep / redefine / drop, refit without the dropped traits |
 
-Shared code: `src/analysis_tools.py`. Numbers: `data/analysis/` (gitignored; rerun the notebooks in order 08 → 13, after
+Shared code: `src/analysis_tools.py`. Numbers: `data/analysis/` (gitignored; rerun the notebooks in order 08, 09, 10, 14, 12, 13, after
 `analysis/human_vs_ai/human_vs_llm.py`).
 
 ## 1. Which age option finds the strongest trait signal?

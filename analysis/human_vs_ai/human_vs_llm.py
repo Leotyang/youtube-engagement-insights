@@ -61,7 +61,8 @@ print("all-zeros baseline exact vs human", round((df_h == 0).mean().mean(), 3))
 per_video = pd.Series({v: spearmanr(df_h.loc[v, lin], df_l.loc[v, lin])[0] for v in ids})
 print("per-video Spearman across 75 linear traits: median", round(per_video.median(), 2), "range", round(per_video.min(), 2), round(per_video.max(), 2))
 rows_out = []
-retag = pd.read_csv(f"{REPO}/data/analysis/retag_consistency_by_trait.csv").set_index("trait")
+retag_path = f"{REPO}/data/analysis/retag_consistency_by_trait.csv"  # written by notebook 06; optional
+retag = pd.read_csv(retag_path).set_index("trait") if os.path.exists(retag_path) else pd.DataFrame(columns=["weighted_kappa"])
 for t in trait_cols:
     h, l = df_h[t], df_l[t]
     rho = spearmanr(h, l)[0] if h.nunique() > 1 and l.nunique() > 1 else np.nan
