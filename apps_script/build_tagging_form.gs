@@ -20,7 +20,7 @@ const TRAITS_TAB = 'Content Traits';
 const MANUAL_TAB = 'Manual Tagging';
 const URL_QUESTION = 'YouTube video URL';
 
-// Same scale text the AI tagger is given (src/tag_videos.py), so people and the model score against one definition.
+// Same scale text the AI tagger is given (src/tag/tag_videos.py), so people and the model score against one definition.
 const LINEAR_SCALE = [
   'Score every 0-4 trait on this scale. Read "X" as the trait being scored.',
   '0 - Absent. Nothing in the video is X. A viewer would not associate the video with X.',

@@ -13,7 +13,7 @@ Shorts, publish time, title and description length, tags, captions, paid placeme
 | `12_trait_importance` | Per-trait signal under the chosen target, three ways, plus per category |
 | `13_trait_pruning` | Tag-quality checks per trait, keep / redefine / drop, refit without the dropped traits |
 
-Shared code: `src/analysis_tools.py`. Numbers: `data/analysis/` (gitignored; rerun the notebooks in order 08, 09, 10, 14, 12, 13, after
+Shared code: `src/model/analysis_tools.py`. Numbers: `data/analysis/` (gitignored; rerun the notebooks in order 08, 09, 10, 14, 12, 13, after
 `analysis/human_vs_ai/human_vs_llm.py`).
 
 ## 1. Which age option finds the strongest trait signal?

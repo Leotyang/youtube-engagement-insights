@@ -58,4 +58,4 @@ jobs:
           ARGS="--env github"
           if [ -n "$MAX_VIDEOS" ]; then ARGS="$ARGS --max-videos $MAX_VIDEOS"; fi
           if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --dry-run"; fi
-          python src/tag_videos.py $ARGS
+          python src/tag/tag_videos.py $ARGS

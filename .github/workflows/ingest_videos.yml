@@ -35,4 +35,4 @@ jobs:
       - name: Pull channels, videos, engagement into BigQuery
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: python src/ingest.py --env github
+        run: python src/youtube-ingest/ingest.py --env github

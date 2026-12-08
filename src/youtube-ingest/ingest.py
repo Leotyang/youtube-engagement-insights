@@ -16,8 +16,8 @@ Each run:
      Snapshot writes replace today's partition, so rerunning a day is safe.
 
 Usage:
-  python src/ingest.py --env local    BigQuery plus CSV copies in config.DATA_DIR (default)
-  python src/ingest.py --env github   BigQuery only (the GitHub Action)
+  python src/youtube-ingest/ingest.py --env local    BigQuery plus CSV copies in config.DATA_DIR (default)
+  python src/youtube-ingest/ingest.py --env github   BigQuery only (the GitHub Action)
 """
 
 import argparse
@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bigquery_io import (get_client as get_bq_client, get_existing_ids, query_rows, write_table, write_partition,
                          ensure_snapshot_tables)
 from config import (GCP_PROJECT_ID, BQ_DATASET, LOOKBACK_DAYS, DATA_DIR, CHANNELS_PATH, VIDEOS_PATH,

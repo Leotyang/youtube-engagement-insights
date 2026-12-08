@@ -77,6 +77,13 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-07 (repo layout):** `src/` split by job: `src/youtube-ingest/` (`ingest.py`, `youtube_api.py`), `src/tag/`
+  (`tag_videos.py`, `backfill_tags.py`), `src/model/` (`analysis_tools.py`; the per-channel model goes here). Shared modules
+  stay directly in `src/`: `config.py`, `bigquery_io.py`, `sheet.py`, `traits.py`. Scripts in a subfolder put `src/` on
+  `sys.path` themselves. Older entries below use the old paths. Notebooks are for experiments and proof only; production
+  code goes in `src/`. Workflows only changed their script paths, except `backfill_tags.yml`, which lost its push trigger:
+  pushing the path change would have started a paid tagging run. Schedules run from `main`, so nothing changes until this
+  is merged there.
 - **2026-12-07:** Final design agreed (report, 20-min presentation and app all due Thu 2026-12-10); setup, assumptions and
   tests in `docs/MODELING_ASSUMPTIONS.md` (keep it current). Promise: "based on your own past videos, the changes most worth
   trying in your next one". Long-form only (Shorts dropped), one ridge per channel on raw trait scores, channels with >= 25

@@ -1,4 +1,4 @@
-"""Tag the hand-tagged videos with other Gemini models (same prompt and trait list as src/tag_videos.py) and
+"""Tag the hand-tagged videos with other Gemini models (same prompt and trait list as src/tag/tag_videos.py) and
 compare each model with the human tags. Scores are cached in model_test_scores.json, so reruns only call
 the API for missing (model, video) pairs.
 
@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 W = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(W, "..", ".."))
 sys.path.insert(0, REPO + "/src")
+sys.path.insert(0, REPO + "/src/youtube-ingest")
 import config
 from youtube_api import get_client, get_videos
 from google import genai
@@ -23,7 +24,7 @@ source = open(f"{W}/human_vs_llm.py").read()
 exec(source[:source.index("diff = df_l - df_h")].replace("__file__", repr(f"{W}/human_vs_llm.py")))
 
 # Same prompt text as production: pull the constants out of tag_videos.py instead of copying them.
-tagger = open(f"{REPO}/src/tag_videos.py").read()
+tagger = open(f"{REPO}/src/tag/tag_videos.py").read()
 exec(tagger[tagger.index("LINEAR_SCALE = "):tagger.index("traits = get_traits()")])
 trait_lines = "\n".join(
     f"- {t['column']} [{'0/1' if t['scale'] == 'binary' else '0-4'}]: {t['definition']}" for t in traits)

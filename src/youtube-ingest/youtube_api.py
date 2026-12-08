@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 import pandas as pd
 from googleapiclient.discovery import build
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import YOUTUBE_API_KEY
 
 # auditDetails / contentOwnerDetails (channels) and fileDetails / processingDetails /

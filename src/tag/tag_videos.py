@@ -17,10 +17,10 @@ MAX_SPEND_PER_RUN_USD or MAX_RUNTIME_MINUTES, or after MAX_CONSECUTIVE_FAILED_BA
 a row tag nothing (usually Gemini capacity errors that outlast the retries).
 
 Usage:
-  python src/tag_videos.py --dry-run           queue size, video hours, estimated cost; no API calls
-  python src/tag_videos.py --max-videos 3      small test
-  python src/tag_videos.py                     whole queue (stops at MAX_SPEND_PER_RUN_USD / MAX_RUNTIME_MINUTES)
-  python src/tag_videos.py --per-channel 5000 --max-spend 20   backfill every eligible video, capped at $20 this run
+  python src/tag/tag_videos.py --dry-run           queue size, video hours, estimated cost; no API calls
+  python src/tag/tag_videos.py --max-videos 3      small test
+  python src/tag/tag_videos.py                     whole queue (stops at MAX_SPEND_PER_RUN_USD / MAX_RUNTIME_MINUTES)
+  python src/tag/tag_videos.py --per-channel 5000 --max-spend 20   backfill every eligible video, capped at $20 this run
   --env local (default) also appends a CSV backup; --env github writes BigQuery only
 """
 
@@ -40,7 +40,7 @@ from google import genai
 from google.cloud import bigquery
 from google.genai import types
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bigquery_io import get_client as get_bq_client, query_rows, set_column_descriptions, write_table
 from config import (GCP_PROJECT_ID, BQ_DATASET, TAGGING_MODEL, TAGGING_LOCATION, MAX_VIDEO_SECONDS, MAX_VIDEOS_PER_CHANNEL,
                     MAX_SPEND_PER_RUN_USD, INPUT_PRICE_PER_M, OUTPUT_PRICE_PER_M, LLM_TAGGED_PATH)
@@ -148,7 +148,7 @@ queue_rows = query_rows(bq_client, f"""
     bigquery.ScalarQueryParameter("per_channel", "INT64", args.per_channel),
 ])
 if not queue_rows:
-    sys.exit("No eligible videos in BigQuery `videos`. Run python src/ingest.py first.")
+    sys.exit("No eligible videos in BigQuery `videos`. Run python src/youtube-ingest/ingest.py first.")
 df_queue = pd.DataFrame([dict(row.items()) for row in queue_rows])
 tagged_ids = [row.id for row in query_rows(bq_client, f"SELECT id FROM `{tagged_table}`")]
 eligible = len(df_queue)

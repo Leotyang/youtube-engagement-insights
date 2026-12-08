@@ -1,13 +1,10 @@
 # One-off backfill: tag every eligible video (not just each channel's newest 50) under one total budget, on GitHub's
-# runners so it keeps going when the laptop is off. src/backfill_tags.py does the work; spend is read back from
+# runners so it keeps going when the laptop is off. src/tag/backfill_tags.py does the work; spend is read back from
 # llm_tagged since BACKFILL_SINCE, so the three chained jobs (a job may run at most 6 h) and any rerun share one budget.
-# Triggered by pushing this file to the branch below (schedule / Run workflow only work on the default branch).
+# The backfill finished on 2026-11-30, so this only runs by hand (Run workflow, once the file is on the default branch).
 name: Backfill tags
 
 on:
-  push:
-    branches: [leotyang/pipeline]
-    paths: [.github/workflows/backfill_tags.yml]
   workflow_dispatch:
 
 permissions:
@@ -46,7 +43,7 @@ jobs:
 
       # Stop before the 6-hour job limit; whatever a stopped run had not yet written is simply re-queued next part.
       - name: Backfill (up to 5.5 h)
-        run: timeout 330m python src/backfill_tags.py --budget "$BACKFILL_BUDGET_USD" --since "$BACKFILL_SINCE" || [ $? -eq 124 ]
+        run: timeout 330m python src/tag/backfill_tags.py --budget "$BACKFILL_BUDGET_USD" --since "$BACKFILL_SINCE" || [ $? -eq 124 ]
 
   part2:
     needs: part1

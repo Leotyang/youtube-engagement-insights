@@ -21,7 +21,7 @@ Ongoing project. As of 2026-11-27:
 | | |
 |---|---|
 | **Working** | Nightly ingest of channels, videos and daily engagement snapshots into BigQuery (GitHub Actions) |
-| | Nightly LLM tagging of new videos on 79 traits, with spend and runtime caps; a one-off backfill (`src/backfill_tags.py`) tags every video of 30 minutes or less |
+| | Nightly LLM tagging of new videos on 79 traits, with spend and runtime caps; a one-off backfill (`src/tag/backfill_tags.py`) tags every video of 30 minutes or less |
 | | Creator drivers (`notebooks/11_creator_drivers.ipynb`): which controllable features go with more views and likes, compared within each channel |
 | | Dashboard prototype (`dashboard/app.py`): a slider per feature and the predicted change for a chosen creator |
 | **In progress** | Refit on the fully tagged dataset (~13,000 videos) once the backfill finishes |
@@ -36,8 +36,8 @@ flowchart LR
     yt["YouTube Data API v3"]
     gemini["Gemini 3.1 Flash-Lite<br/>on Vertex AI"]
     subgraph gha["GitHub Actions (nightly)"]
-        ingest["src/ingest.py<br/>09:00 UTC"]
-        tag["src/tag_videos.py<br/>10:00 UTC"]
+        ingest["src/youtube-ingest/ingest.py<br/>09:00 UTC"]
+        tag["src/tag/tag_videos.py<br/>10:00 UTC"]
     end
     subgraph bq["BigQuery: dataset youtube"]
         core[("channels<br/>videos")]
@@ -69,9 +69,9 @@ flowchart LR
 | Stage | Code | What it does |
 |---|---|---|
 | Creator and trait lists | [`src/sheet.py`](src/sheet.py), [`src/traits.py`](src/traits.py) | Read the team [Google Sheet](https://docs.google.com/spreadsheets/d/1TK60Al7OyGIbhZMVXZcjNbQjI0UmEqHp/edit?usp=sharing&ouid=101825006116878587105&rtpof=true&sd=true): which channels to track, and each trait's category, scale (0-4 or 0/1) and definition |
-| Ingest | [`src/ingest.py`](src/ingest.py), [`src/youtube_api.py`](src/youtube_api.py) | For every channel on the sheet: upsert channel and video metadata, add new uploads from the past 365 days, re-fetch every video's counts, and write one snapshot row per video and per channel per day |
+| Ingest | [`src/youtube-ingest/ingest.py`](src/youtube-ingest/ingest.py), [`src/youtube-ingest/youtube_api.py`](src/youtube-ingest/youtube_api.py) | For every channel on the sheet: upsert channel and video metadata, add new uploads from the past 365 days, re-fetch every video's counts, and write one snapshot row per video and per channel per day |
 | Storage | [`src/bigquery_io.py`](src/bigquery_io.py) | Typed loads, upserts, and date-partitioned snapshot tables whose daily partition is overwritten, so rerunning a day is safe |
-| Tagging | [`src/tag_videos.py`](src/tag_videos.py) | Gemini watches each video from its public URL and returns one integer per trait, enforced by a JSON schema. Queue: each channel's 50 newest videos of 30 minutes or less, round-robin across channels. Parallel requests with jittered retries; stops before the per-run spend cap |
+| Tagging | [`src/tag/tag_videos.py`](src/tag/tag_videos.py) | Gemini watches each video from its public URL and returns one integer per trait, enforced by a JSON schema. Queue: each channel's 50 newest videos of 30 minutes or less, round-robin across channels. Parallel requests with jittered retries; stops before the per-run spend cap |
 | Human tagging | [`apps_script/build_tagging_form.gs`](apps_script/build_tagging_form.gs) | Builds a Google Form from the trait list (one 0-4 or 0/1 question per trait, all starting at 0). Each submission adds a column to the sheet's Manual Tagging tab, the human baseline the AI tags are compared against |
 | Modeling | [`notebooks/`](notebooks) | One-hot trait encoding plus YouTube metadata and tag features; OLS baseline, then Lasso with the penalty chosen by 5-fold CV on the training split and a held-out 20% test set |
 
@@ -84,7 +84,7 @@ hand (Actions tab → workflow → **Run workflow**). They authenticate with the
 | | [Ingest videos](.github/workflows/ingest_videos.yml) | [Tag videos](.github/workflows/tag_videos.yml) |
 |---|---|---|
 | **When** | Daily 09:00 UTC | Daily 10:00 UTC, an hour after ingest |
-| **Runs** | `python src/ingest.py --env github` | `python src/tag_videos.py --env github` |
+| **Runs** | `python src/youtube-ingest/ingest.py --env github` | `python src/tag/tag_videos.py --env github` |
 | **Does** | Reads the creator list from the sheet; for those channels, upserts `channels` and `videos` (new uploads included) and writes today's partition of `video_daily_snapshots` and `channel_daily_snapshots`. Never deletes anything | Builds the queue of untagged eligible videos from the sheet's channels and scores them with Gemini; appends the scores to `llm_tagged` in batches |
 | **Stops early** | Fails if the sheet has no usable channel URLs | Before the per-run spend cap ($25), near 300 minutes, or after 3 failed batches in a row; the next run resumes the queue |
 | **Rerun** | Safe: overwrites today's snapshot partition | Safe: already-tagged videos are skipped |
@@ -178,10 +178,10 @@ a Mac keeps `/Users/...`). Restart the notebook kernel after changing `.env`.
 
 **Run**
 ```bash
-python src/ingest.py --env local             # pull everything into BigQuery (+ CSV copies in data/)
-python src/tag_videos.py --dry-run           # show the tagging queue and estimated cost, no API calls
-python src/tag_videos.py --max-videos 3      # tag a few videos as a test
-python src/tag_videos.py                     # tag the queue (stops at the per-run spend cap)
+python src/youtube-ingest/ingest.py --env local             # pull everything into BigQuery (+ CSV copies in data/)
+python src/tag/tag_videos.py --dry-run           # show the tagging queue and estimated cost, no API calls
+python src/tag/tag_videos.py --max-videos 3      # tag a few videos as a test
+python src/tag/tag_videos.py                     # tag the queue (stops at the per-run spend cap)
 jupyter notebook notebooks/                  # EDA and models (TODO: being updated to the current pipeline)
 ```
 `--env github` writes BigQuery only (the scheduled runs use it).
@@ -194,14 +194,18 @@ Dashboard: TODO (not built yet).
 .github/workflows/   ingest_videos.yml (09:00 UTC), tag_videos.yml (10:00 UTC)
 src/
   config.py          hand-maintained settings: sheet, BigQuery, scope, model, budget
-  ingest.py          nightly ingest and daily snapshots
-  tag_videos.py      Gemini trait tagging (--per-channel / --max-spend for backfills)
-  backfill_tags.py   repeats tag_videos.py under one total budget
-  youtube_api.py     YouTube Data API wrappers
   bigquery_io.py     BigQuery reads, writes, snapshot tables
   sheet.py           creator list from the Google Sheet
   traits.py          trait list from the Google Sheet
-notebooks/           00 EDA, 01 OLS baseline, 02 Lasso, 03 AI vs manual tags, 04-06 professor-meeting analysis,
+  youtube-ingest/    daily metrics from the YouTube API
+    ingest.py        nightly ingest and daily snapshots
+    youtube_api.py   YouTube Data API wrappers
+  tag/               trait tagging with Gemini on Vertex AI
+    tag_videos.py    tags the queue (--per-channel / --max-spend for backfills)
+    backfill_tags.py repeats tag_videos.py under one total budget
+  model/             modeling code
+    analysis_tools.py  helpers for the experiment notebooks
+notebooks/           experiments and proof only: 00 EDA, 01 OLS baseline, 02 Lasso, 03 AI vs manual tags, 04-06 professor-meeting analysis,
                      07 age options as presented (2026-11-12), 08 universal growth curve, 11 creator drivers (exports the
                      dashboard model)
 dashboard/           app.py (Streamlit) and model/ (effects, bootstrap refits, channel profiles from notebook 11)

@@ -4,14 +4,16 @@ Runs tag_videos.py repeatedly (each run stops at its own runtime limit) until th
 since --since reaches --budget. Spend is read back from llm_tagged's token counts, so a crash or restart never loses
 track of what was spent, and rerunning is safe: tagged videos drop out of the queue.
 
-Usage: python src/backfill_tags.py --budget 85 --since 2026-11-27T00:00:00Z
+Usage: python src/tag/backfill_tags.py --budget 85 --since 2026-11-27T00:00:00Z
 """
 import argparse
+import os
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bigquery_io import get_client as get_bq_client, query_rows
 from config import GCP_PROJECT_ID, BQ_DATASET, INPUT_PRICE_PER_M, OUTPUT_PRICE_PER_M
 
@@ -21,6 +23,7 @@ parser.add_argument("--since", required=True, help="UTC timestamp the backfill s
 parser.add_argument("--max-runs", type=int, default=200)
 args = parser.parse_args()
 RUN_MINUTES = 45
+TAGGER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tag_videos.py")
 
 bq_client = get_bq_client()
 
@@ -45,7 +48,7 @@ for run in range(1, args.max_runs + 1):
     # Each run is capped at RUN_MINUTES of wall time: a dropped network (the VPN here resets every ~30 min) can leave
     # requests hanging on dead sockets without ever raising, so a run that outlives the cap is stopped and restarted.
     # SIGTERM first so tag_videos.py flushes its buffered rows; whatever is lost is simply re-queued next run.
-    process = subprocess.Popen([sys.executable, "src/tag_videos.py", "--env", "github", "--per-channel", "100000",
+    process = subprocess.Popen([sys.executable, TAGGER, "--env", "github", "--per-channel", "100000",
                                 "--max-spend", f"{min(remaining, 25):.2f}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         output, _ = process.communicate(timeout=RUN_MINUTES * 60)

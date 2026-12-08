@@ -13,8 +13,10 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 
 **Final design (2026-12-07; report, presentation and app due Thu 2026-12-10).** Setup: [docs/MODELING_ASSUMPTIONS.md](docs/MODELING_ASSUMPTIONS.md)
 - [x] Record the modeling setup and assumptions
+- [x] Split `src/` into `youtube-ingest/`, `tag/` and `model/`; workflows point at the new paths
+- [ ] Merge to `main` so the nightly runs use the new layout; start both workflows by hand once to check (`dry_run` for tagging)
 - [ ] Shared long-form table (one row per tagged video, one snapshot date) that every notebook reads
-- [ ] Main notebook: one ridge per channel, top 3 suggestions, backtest (must reproduce the numbers in the assumptions doc)
+- [ ] Model code in `src/model/` and a proof notebook: one ridge per channel, top 3 suggestions, backtest (must reproduce the numbers in the assumptions doc)
 - [ ] Rule for "not enough evidence"
 - [ ] Data notebook and tag-quality notebook; move the other notebooks to `notebooks/archive/`
 - [ ] Dashboard page: typical video, 3 things to try, how sure we are
@@ -24,7 +26,7 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 **Final week (agreed 2026-11-27): help creators see what they control.** Uncontrollable factors (channel, age) are
 controlled, not studied; one model, one uncertainty method, one robustness check.
 - [x] (finished 2026-11-30; 13,312 of 13,312 eligible tagged, ~$132 tagging in total) Tag the backlog: every untagged video <= 30 min (9,597 videos, 736 h, est. $81) with `gemini-3.1-flash-lite`,
-  unchanged prompt and traits (consistency with the 3,662 already tagged); `src/backfill_tags.py --budget 85` (raised to $100 on 11-30 to finish the queue), started
+  unchanged prompt and traits (consistency with the 3,662 already tagged); `src/tag/backfill_tags.py --budget 85` (raised to $100 on 11-30 to finish the queue), started
   2026-11-27 15:45 UTC, log in `data/backfill.log` ($14 / 1,360 videos by 11-30; restarted with a 45-min per-run cap after a VPN hang; $35 / 3,338 videos when it moved to GitHub Actions on 11-30, workflow `backfill_tags.yml`, three chained 5.5 h jobs). Videos > 30 min (1,434, ~$160) stay untagged
 - [x] Model comparison on the 23 hand-tagged videos: `analysis/human_vs_ai/model_test.py` (results in CLAUDE.md; keep flash-lite)
 - [x] `11_creator_drivers`: within-channel ridge per format x target, lift per typical step, channel-bootstrap range,
@@ -41,9 +43,9 @@ controlled, not studied; one model, one uncertainty method, one robustness check
 **Before meeting with Austin**
 - [ ] Set up Jira board
 - [x] Choose a list of channels for model training (50 channels in the team Google Sheet, tab `Channel Selection`; ingest reads it directly)
-- [x] Set up YouTube API — key in `.env`, `python src/ingest.py` pulls channels → videos → engagement into `data/raw/*.csv` (2026-09-28)
+- [x] Set up YouTube API — key in `.env`, `python src/youtube-ingest/ingest.py` pulls channels → videos → engagement into `data/raw/*.csv` (2026-09-28)
 - [ ] Black-box model: raw engagement metrics ~ views
-- [x] LLM video tagging — `src/tag_videos.py` on Vertex AI (`gemini-3.1-flash-lite`), 79 traits read from the sheet, results in BigQuery `youtube.llm_tagged`; nightly `tag_videos.yml` workflow (2026-10-15)
+- [x] LLM video tagging — `src/tag/tag_videos.py` on Vertex AI (`gemini-3.1-flash-lite`), 79 traits read from the sheet, results in BigQuery `youtube.llm_tagged`; nightly `tag_videos.yml` workflow (2026-10-15)
 
 **Next up (added 2026-10-13)**
 - [x] Add more traits / categorize traits (79 traits in 5 categories, `Scale` column Linear/Binary, in the sheet's `Content Traits` tab)
@@ -139,7 +141,7 @@ the decisions once answered.
 
 ## Where we are
 
-- `python src/ingest.py` pulls every video from the past year for the channels in
+- `python src/youtube-ingest/ingest.py` pulls every video from the past year for the channels in
   `CHANNEL_URLS` (`src/config.py`) and writes `data/raw/channels.csv`, `videos.csv`, and
   `engagement_snapshots.csv` with every API field. Working and tested on MrBeast, MKBHD,
   Nick DiGiovanni (315 videos).
@@ -211,7 +213,7 @@ audio, needs the content cache first, weaker on pacing/editing traits.
 
 1. `src/traits.py` — trait name → definition dict, plus the scale text above. Placeholder
    traits until the team list lands; swapping is a copy-paste.
-2. `src/tag_videos.py` — reads `videos.csv`, skips videos already scored under the current
+2. `src/tag/tag_videos.py` — reads `videos.csv`, skips videos already scored under the current
    prompt version, sends YouTube URL + title + description + trait list + scale, requests
    JSON with one integer per trait enforced by a response schema. Clips videos >30 min to
    the first 30. Appends to `data/interim/video_traits.csv` with model, prompt version, and
@@ -249,10 +251,10 @@ workflow next to the tagger.
 - Pilot (5 human-tagged videos): flash-lite was ~3x cheaper than `gemini-3.8-flash` and much closer to
   the human tags (Flash marked 76% of human-zero cells as present). ~91 tokens per video-second;
   3 videos per request works; one 97-min request was rejected.
-- `src/traits.py` reads the trait list from the sheet; `src/tag_videos.py` reads its queue from
+- `src/traits.py` reads the trait list from the sheet; `src/tag/tag_videos.py` reads its queue from
   BigQuery `videos` and appends to `llm_tagged` (one row per video; a sheet change to the trait list
   is blocked by a `traits_hash` check until the sheet is reverted or the table cleared).
 - Knobs in `src/config.py`: `MAX_VIDEO_SECONDS` (longer videos never tagged), `MAX_VIDEOS_PER_CHANNEL`,
   `TAGGING_SKIP_CHANNELS`, `MAX_SPEND_PER_RUN_USD`, `MAX_RUNTIME_MINUTES`, request sizing, cost model.
-- Commands: `python src/tag_videos.py --dry-run` (queue + cost, no calls), `--max-videos N`, no flag = whole
+- Commands: `python src/tag/tag_videos.py --dry-run` (queue + cost, no calls), `--max-videos N`, no flag = whole
   queue up to the spend cap. Workflow `Tag videos` runs nightly at 10:00 UTC, one hour after ingest.

@@ -194,8 +194,8 @@ Two workflows run the pipeline every night from `main` (what each does: [README 
 
 | Workflow | Schedule | Script |
 |---|---|---|
-| **Ingest videos** | 09:00 UTC (2 AM PDT / 1 AM PST) | `src/ingest.py` |
-| **Tag videos** | 10:00 UTC (3 AM PDT / 2 AM PST) | `src/tag_videos.py` |
+| **Ingest videos** | 09:00 UTC (2 AM PDT / 1 AM PST) | `src/youtube-ingest/ingest.py` |
+| **Tag videos** | 10:00 UTC (3 AM PDT / 2 AM PST) | `src/tag/tag_videos.py` |
 
 ### Reading a run's log
 
