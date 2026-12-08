@@ -77,6 +77,15 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-07:** Final design agreed (report, 20-min presentation and app all due Thu 2026-12-10); setup, assumptions and
+  tests in `docs/MODELING_ASSUMPTIONS.md` (keep it current). Promise: "based on your own past videos, the changes most worth
+  trying in your next one". Long-form only (Shorts dropped), one ridge per channel on raw trait scores, channels with >= 25
+  videos (23 channels, 3,497 videos), top 3 changes as advice. Backtest on the Dec 6 snapshot: suggestions point the right
+  way 63% of the time vs ~50% random; the size of the views gain is not established (middle channel +6%, ~0% when
+  repeated). Notebook 11's drivers mostly did not replicate on the later-tagged videos (5 of 16 Shorts, 5 of 20 long-form).
+  Proposed, not built: one shared long-form table, 3 notebooks (data / tag quality / advice), the rest to
+  `notebooks/archive/`, a dashboard page with 3 suggestions instead of sliders. Numbers come from exploratory scripts, not
+  yet in the repo: the main notebook must reproduce them.
 - **2026-12-03:** Merged the two computers' `leotyang/pipeline` histories. The 2026-11-27 entry below calls 09/10 and
   the CV redesign "shelved" because that machine never saw this one's 2026-11-19 commits: they were built (08-13, see
   the 2026-11-19 (build) entry). The age-option comparison notebook was renamed `11_age_options_trait_signal` ->

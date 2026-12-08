@@ -3,13 +3,23 @@
 Working notes for the next stage after YouTube ingestion. See [README.md](README.md) for
 the project overview and [CLAUDE.md](CLAUDE.md) for the status log.
 
-Last updated: 2026-12-03 (merged both computers' branches; backfill finished; 11 -> 14 rename)
+Last updated: 2026-12-07 (final design: long-form only, one model per channel; see docs/MODELING_ASSUMPTIONS.md)
 
 ---
 
 ## Task list
 
 Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
+
+**Final design (2026-12-07; report, presentation and app due Thu 2026-12-10).** Setup: [docs/MODELING_ASSUMPTIONS.md](docs/MODELING_ASSUMPTIONS.md)
+- [x] Record the modeling setup and assumptions
+- [ ] Shared long-form table (one row per tagged video, one snapshot date) that every notebook reads
+- [ ] Main notebook: one ridge per channel, top 3 suggestions, backtest (must reproduce the numbers in the assumptions doc)
+- [ ] Rule for "not enough evidence"
+- [ ] Data notebook and tag-quality notebook; move the other notebooks to `notebooks/archive/`
+- [ ] Dashboard page: typical video, 3 things to try, how sure we are
+- [ ] Assign report and presentation sections to teammates
+- [ ] Written report; new 20-minute deck; rehearsal
 
 **Final week (agreed 2026-11-27): help creators see what they control.** Uncontrollable factors (channel, age) are
 controlled, not studied; one model, one uncertainty method, one robustness check.
@@ -21,7 +31,7 @@ controlled, not studied; one model, one uncertainty method, one robustness check
   robustness to age handling, export to `dashboard/model/` (first run on 3,510 tagged videos, 2026-11-27)
 - [x] Dashboard prototype `dashboard/app.py` (Streamlit): slider per feature, predicted change vs the creator's typical
   video, Suggest 3 changes (never subject matter, the creator's niche)
-- [ ] Refit notebook 11 on the full tagged set once the backfill finishes; refresh the dashboard model files
+- [x] (dropped 2026-12-07: replaced by the per-channel models) Refit notebook 11 on the full tagged set; refresh the dashboard model files
 - [ ] Boosted trees beat ridge within channel for Shorts views and long-form like rate (combinations of traits and
   metadata, not length or uneven trait levels): decide whether to mention it as a limit or add a 'flexible model' view
 - [x] Trait triage regenerated on the Ubuntu machine; the dashboard marks 'drop or redefine' traits with ⚠ and never suggests them
