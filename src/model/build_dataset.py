@@ -206,6 +206,52 @@ def fit_curve(df_panel, kind):
     return growth_curve.GrowthCurve(shrink=shrink).fit(df_pairs)
 
 
+def curve_test(df_panel, distances=(14, 21, 30, 45), seed=585):
+    """Section 6 test. Videos with recorded day-7 views and a recorded value at a later day d: pretend only day d
+    exists, move it back to day 7 with each curve, and compare with the recorded day 7. Curves are refit without the
+    test videos (5 folds by video); the per-channel shrinkage is chosen once on all pairs. Returns one row per video
+    and distance with the log error of each method (estimate - recorded) and the chosen shrinkage."""
+    df_pairs = growth_curve.build_pairs(df_panel)
+    shrink, _ = growth_curve.choose_shrink(df_pairs, seed)
+    df_day7 = value_at_age(df_panel, TARGET_AGE).dropna(subset=["log_views_recorded"])[["video_id", "log_views_recorded"]]
+    channel_of = df_panel.drop_duplicates("video_id").set_index("video_id")["channel_id"]
+    tests = []
+    for distance in distances:
+        df_later = value_at_age(df_panel, distance).dropna(subset=["log_views_recorded"])[["video_id", "log_views_recorded"]]
+        tests.append(df_day7.merge(df_later, on="video_id", suffixes=["_7", "_later"]).assign(distance=distance))
+    df_test = pd.concat(tests, ignore_index=True)
+    df_test["channel_id"] = df_test["video_id"].map(channel_of)
+    video_ids = df_test["video_id"].unique()
+    video_fold = dict(zip(video_ids, np.random.default_rng(seed).permutation(len(video_ids)) % growth_curve.N_FOLDS))
+    test_fold = df_test["video_id"].map(video_fold).to_numpy()
+    pair_fold = df_pairs["video_id"].map(video_fold).fillna(-1).to_numpy()
+    df_test["general"] = np.nan
+    df_test["channel"] = np.nan
+    for fold in range(growth_curve.N_FOLDS):
+        rows = test_fold == fold
+        df_fold = df_test[rows]
+        for name, curve in [["general", growth_curve.GrowthCurve()], ["channel", growth_curve.GrowthCurve(shrink=shrink)]]:
+            curve.fit(df_pairs, pair_fold != fold)
+            df_test.loc[rows, name] = curve.shift(df_fold["log_views_recorded_later"], df_fold["distance"],
+                                                  np.full(len(df_fold), TARGET_AGE), df_fold["channel_id"])
+    df_test["no_growth"] = df_test["log_views_recorded_later"]
+    for method in ["general", "channel", "no_growth"]:
+        df_test[f"{method}_error"] = df_test[method] - df_test["log_views_recorded_7"]
+    return df_test, shrink
+
+
+def summarize_curve_test(df_test):
+    """Typical error exp(median |log error|) - 1 and bias exp(mean log error) - 1, in %, by distance."""
+    rows = []
+    for distance, df_group in df_test.groupby("distance"):
+        row = {"distance_days": distance, "videos": len(df_group), "channels": df_group["channel_id"].nunique()}
+        for method in ["general", "channel", "no_growth"]:
+            row[f"{method}_error_pct"] = np.expm1(df_group[f"{method}_error"].abs().median()) * 100
+            row[f"{method}_bias_pct"] = np.expm1(df_group[f"{method}_error"].mean()) * 100
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def estimate_day7(df_mart, curve):
     """Fill log_views_day7: recorded where available, else the earliest snapshot after day 7 moved back to day 7."""
     estimated = df_mart["day7_source"] == "estimated"
