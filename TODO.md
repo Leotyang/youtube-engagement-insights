@@ -3,7 +3,7 @@
 Working notes for the next stage after YouTube ingestion. See [README.md](README.md) for
 the project overview and [CLAUDE.md](CLAUDE.md) for the status log.
 
-Last updated: 2026-12-09 (day-7 setup settled; build handed to the always-on machine; see docs/MODELING_ASSUMPTIONS.md)
+Last updated: 2026-12-09 (day-7 build done on branch leotyang/model, 12-08 snapshot; see docs/MODELING_ASSUMPTIONS.md → Results)
 
 ---
 
@@ -16,11 +16,14 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 - [x] Split `src/` into `youtube-ingest/`, `tag/` and `model/`; workflows point at the new paths
 - [x] Merge to `main` so the nightly runs use the new layout (checked: Dec 8 ingest and tagging succeeded on `6f0ffbb`)
 - [x] Settle the setup (2026-12-09): day-7 views, one row per video, upload date as time control, ridge vs elastic net, time-ordered backtest; prompt for the always-on machine in `docs/MODELING_ASSUMPTIONS.md` section 11
-- [ ] (always-on machine, branch `leotyang/model`) Modeling table `youtube.mart_long_form_videos` with day-7 views
-- [ ] (always-on machine) Growth-curve test: general vs per-channel, then fill in day-7 estimates
-- [ ] (always-on machine) Per-channel model in `src/model/`, ridge vs elastic net, backtest; proof notebook `15_channel_advice`; exports to `dashboard/model/`
+- [x] (branch `leotyang/model`) Modeling table `youtube.mart_long_form_videos` with day-7 views (`src/model/build_dataset.py`; 3,582 videos, 23 channels, 419 recorded day 7)
+- [x] Growth-curve test: general vs per-channel tie on the advice → general curve; estimates filled in
+- [x] Per-channel model `src/model/channel_model.py` (ridge 1,000; elastic net tied), backtest, notebook `15_channel_advice`, exports `dashboard/model/channel_*` (`src/model/export_model.py`)
+- [ ] Rerun on the 2026-12-09 snapshot if it wasn't in when the build ran: `python src/model/build_dataset.py --curve general`, execute notebook 15, `python src/model/export_model.py`
+- [ ] Leo: review the build's "For Leo" questions (docs/MODELING_ASSUMPTIONS.md → Build status): which backtest the tie rule uses, unpenalized time control, anchoring predicted views on recent videos (assumption 8 fails)
+- [ ] Merge `leotyang/model` into `leotyang/pipeline` / `main` after review
 - [ ] Decide what the app may suggest, the "not enough evidence" rule and whether to show % sizes (after the build)
-- [ ] Dashboard page: typical video, 3 things to try, how sure we are, length slider over the channel's range
+- [ ] Dashboard page: typical video, 3 things to try, how sure we are, length slider over the channel's range (read `dashboard/model/channel_*`; predicted views need a recent-videos anchor)
 - [ ] Move superseded notebooks to `notebooks/archive/`
 - [ ] Assign report and presentation sections to teammates
 - [ ] Written report; new 20-minute deck; rehearsal

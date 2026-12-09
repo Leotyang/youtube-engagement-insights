@@ -77,6 +77,17 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-09 (day-7 build, branch `leotyang/model`):** Built the final setup from `docs/MODELING_ASSUMPTIONS.md` on
+  Leo's Linux machine, on the 12-08 snapshot (12-09 not ingested yet). `src/model/`: `build_dataset.py` (mart table
+  `youtube.mart_long_form_videos` + CSV: 3,582 tagged long-form videos, 23 channels, day 7 recorded for 419 and
+  estimated for the rest from a median day-183 snapshot), `growth_curve.py` (general and per-channel curves),
+  `channel_model.py` (per-channel ridge / elastic net, time-ordered backtests, advice), `export_model.py`
+  (`dashboard/model/channel_*`). Proof: `notebooks/15_channel_advice.ipynb`. Results: general curve and ridge (penalty
+  1,000) by the tie rule; 13% / 14% of within-channel view differences explained (newest 20% / three periods; middle
+  channel ~3%); advice right 67% of 63 / 61% of 188 vs ~50% random, but at chance when learning up to 60% or 70% of
+  the timeline; views gap on the middle channel +11% / +5%. Assumption 8 fails: the newest videos beat the straight-line
+  trend by +47% (median channel), real rather than a curve artifact; advice is unaffected, predicted levels are not.
+  Open questions for Leo are under "For Leo" in the doc's Build status.
 - **2026-12-09 (later, setup settled):** Outcome switched to **day-7 views**, one row per video; videos first recorded
   after day 7 get a growth-curve estimate (general vs per-channel curve, decided by a test). All video details go in,
   upload date is the time control (no age term left to absorb channel growth), the 3 rarest traits are dropped (76

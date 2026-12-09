@@ -1,12 +1,34 @@
 # Modeling setup, assumptions and decisions
 
 The one place for how the final model works: data, features, model, testing, advice, assumptions, decisions. Update it
-whenever one of these changes. Last updated: 2026-12-09 (switched to day-7 views; build handed to the always-on machine).
+whenever one of these changes. Last updated: 2026-12-09 (day-7 build done on the 12-08 snapshot; Results section added).
 
 ## Build status
 
 *Updated by the machine doing the build (section 11). Newest entry on top.*
 
+- 2026-12-09 20:15 UTC, steps 2-6 (on the 12-08 snapshot; full numbers in "Results (day-7 setup)"):
+  - Step 2: both curves unbiased on the check (error 6-12% general, 4-8% per-channel, 14-45 days back); the advice
+    backtest ties (+1.5 points), so **general curve**. Mart table rebuilt with general-curve estimates.
+  - Step 3: ridge penalty **1,000** (300 tied); elastic net alpha 1.0, lasso share 0.1. Ridge vs elastic net: -1.1 /
+    +4.5 / +3.0 points (newest 20% / three periods / pooled), so **ridge**. Final: 13.2% / 14.3% explained (middle
+    channel ~3%), right 66.7% of 63 / 61.2% of 188 vs random ~50%, views gap +11% / +5% on the middle channel.
+  - Surprising: (1) the advice is at chance in the two middle windows (learn to 60% → 48% right, to 70% → 46%);
+    (2) assumption 8 fails: the newest 20% beat the prediction by +47% on the median channel (20 of 23 channels), the
+    same for recorded and estimated day 7, so it's real, not the curve.
+  - Step 4: `notebooks/15_channel_advice.ipynb` executed, 5 figures `docs/figures/day7_*.png`. Step 5: exports in
+    `dashboard/model/channel_*` (new names; the notebook-11 files `app.py` reads are untouched).
+  - **For Leo:**
+    1. Tie rule: the doc doesn't say which backtest decides. I pooled newest 20% + three periods (elastic net +3.0,
+       a tie → ridge). On three periods alone elastic net is +4.5, just past 4. Ridge also explains more (13% vs 10%).
+    2. The ridge penalty shrinks the upload-date control too. Unpenalized: drift +47% → +30%, advice 68% / 65% right
+       (a tie), share explained ~1 point lower. One line to switch: `"free_time": True` in the spec.
+    3. Predicted view counts in the app will run low for the next video (assumption 8). Anchor the level on the
+       channel's recent videos, or add a curved time term; the advice itself is unaffected.
+    4. The tie threshold (4 points) is smaller than the spread of the random draws (44-55% over three periods,
+       34-64% on the newest 20%), so ties are the expected result for most comparisons at this sample size.
+    5. Club 520 Podcast is 25% of rows and drives the pooled scaling and pooled share explained; the median channel
+       is ~3%. Consider reporting the median channel too.
 - 2026-12-09 20:15 UTC, step 1 (`src/model/build_dataset.py`, first build on the 12-08 snapshot): 3,582 tagged
   long-form videos, 23 channels (median 69 videos per channel, min 27, max 902 = Club 520 Podcast, a quarter of all
   rows). Day 7 recorded for 419 videos, estimated for 3,163; the estimates start from a snapshot at day 36 / 93 / 183 /
@@ -170,19 +192,110 @@ Skip a channel in a split if it has fewer than 12 videos to learn from or fewer 
 - whether to show % sizes (proposed: no);
 - the app's design.
 
+## Results (day-7 setup)
+
+Built on branch `leotyang/model` by the always-on machine (section 11). Snapshot **2026-12-08** (the 12-09 ingest hadn't
+landed when the build ran; see Build status). Every number below comes from `notebooks/15_channel_advice.ipynb`, which
+imports `src/model/` and was executed top to bottom. Figures: `docs/figures/day7_*.png`.
+
+**Data** (`src/model/build_dataset.py` → `youtube.mart_long_form_videos`, `data/model/long_form_videos.csv`):
+- 3,582 tagged long-form videos on 23 channels (median 69 per channel, min 27 Taylor Bell, max 902 Club 520 Podcast,
+  which is a quarter of all rows); 105 features, 42 of which can be suggested.
+- Day 7 **recorded** for 419 videos (12%), **estimated** for 3,163. The estimates start from a snapshot at day 36 / 93 /
+  183 / 272 / 328 (10th / 25th / 50th / 75th / 90th percentile).
+- Made for kids is 0 and HD is 1 on every video, so they drop out; licensed content is 1 on 99%.
+
+**Growth curves** (fitted on 171,262 day-to-day pairs from 3,874 long-form videos on 49 channels):
+- General curve: views at day 14 / 30 / 90 / 180 / 365 are ×1.10 / 1.18 / 1.30 / 1.44 / 1.64 of day 7.
+- Per-channel factor k: median 1.10 (0.53-2.02); the shrinkage chosen by CV is 0.1, i.e. almost none.
+- Estimating a recorded day 7 back from a later recorded day (5 folds by video):
+
+| From day | Videos | General: error / bias | Per-channel: error / bias | No growth: error / bias |
+|---|---|---|---|---|
+| 14 | 383 | 6.2% / 0.0% | 4.0% / +0.4% | 7.3% / +9.6% |
+| 21 | 321 | 8.8% / -0.7% | 5.8% / -0.1% | 10.7% / +13.7% |
+| 30 | 233 | 11.1% / -0.9% | 7.1% / -0.4% | 13.4% / +17.3% |
+| 45 | 91 | 11.5% / -0.2% | 8.2% / +0.3% | 17.9% / +21.8% |
+
+- Effect on the advice (ridge, penalty tuned for each): right direction 66.7% vs 66.7% (newest 20%), 61.2% vs 63.1%
+  (three periods); per-channel minus general = +1.5 points pooled. **Tie → general curve** (decision 11).
+  Share explained is the same (13.2% / 14.3% vs 13.2% / 14.4%).
+- Over the 12-08 window, estimates started from the earliest snapshot and from the freeze snapshot agree on average
+  at every starting age (mean difference within ±0.02 log views): the curve is unbiased on average where it can be
+  checked, but older estimates can't be checked against a recorded day 7.
+
+**Penalty** (share explained on the tuning slice, oldest 60% → next 20%): ridge 30 → 0.008, 100 → 0.142,
+300 → 0.207, **1,000 → 0.209**, 3,000 → 0.162, 10,000 → 0.093. Chosen: 1,000 (300 is practically tied). Elastic net:
+best alpha 1.0 with lasso share 0.1 (0.193); higher lasso shares do worse, and strong penalties zero out every feature.
+
+**Ridge vs elastic net** (general curve):
+
+| | Ridge, newest 20% | Ridge, three periods | Elastic net, newest 20% | Elastic net, three periods |
+|---|---|---|---|---|
+| Share explained (pooled) | 13.2% | 14.3% | 10.0% | 12.8% |
+| Share explained (middle channel) | 3.3% | 3.0% | 1.0% | 0.8% |
+| Right direction | 66.7% of 63 | 61.2% of 188 | 65.5% of 58 | 65.6% of 160 |
+| Views gap: average / middle channel | +17% / +11% | +20% / +5% | +15% / +12% | +26% / +14% |
+| Channels with a positive gap | 18 / 23 | 16 / 23 | 15 / 22 | 17 / 22 |
+
+Elastic net minus ridge: -1.1 points (newest 20%), +4.5 (three periods), +3.0 pooled. **Tie → ridge** (see "For
+Leo" in Build status: the doc doesn't say which backtest the rule uses).
+
+**Final backtest of the chosen model (general curve, ridge 1,000) vs random advice:**
+- Share explained 13.2% (newest 20%) / 14.3% (three periods); the middle channel only ~3%, so the pooled number leans
+  on the big channels.
+- Right direction 66.7% of 63 / 61.2% of 188; random advice 49.8% (10 draws, 34-64%) / 49.9% (44-55%).
+- Views gap (follow more vs less): average channel +17% / +20%, middle channel +11% / +5%, positive on 18 / 16 of 23
+  channels; random advice -3% / -1%.
+- By split (learn up to this share of each channel's timeline): 50% → 69%, 60% → 48%, 70% → 46%, 80% → 67%, 85% → 66%
+  right. The advice beats random in three of five windows and is at chance in the two middle ones.
+- By rank (three periods): suggestion 1 right 58%, 2 62%, 3 64%.
+- Most suggested: longer videos (top-3 on 10 of 23 channels in the final refit; right 79% of 29 times in the three
+  periods). Taste test (88% of 8) and seasonal tie-in (75% of 8) also held up; travel / exploration (40% of 10) and
+  transformation (33% of 6) didn't.
+
+**Assumption 8 (straight-line channel growth) does not hold:**
+- In sample, the leftover error is about -0.1 log views over the oldest 70% of each channel's timeline and +0.16 to
+  +0.31 over the newest 30%.
+- Out of sample, the newest 20% came in above the prediction on 20 of 23 channels (median channel +47%; three periods
+  +27%). It's the same for recorded and estimated day 7 (+0.40 to +0.55 log views), so it isn't the curve: recent videos
+  really beat the trend. The old setup (views at the freeze date + log age) showed the same pattern at +14%, because
+  log(age) also bends the time trend.
+- Leaving the upload date **unpenalized** (the ridge penalty also shrinks it) cuts the drift to +30% / +15% and gives
+  right direction 68.3% / 64.5% (a tie with the penalized version), share explained 12.2% / 13.5%. Kept as the doc
+  specifies; listed for Leo.
+- Effect: the advice metrics compare videos within each test set, so the drift doesn't change them. It does matter for
+  any **predicted view count** in the app: predictions for the next video would run low unless they're anchored on the
+  channel's recent videos.
+
+**Exports** (`src/model/export_model.py` → `dashboard/model/channel_*`): every channel refit on all of its videos.
+`channel_coefficients.csv` (every feature: slope per unit, log and % change per step, whether it varies and can be
+suggested), `channel_advice.csv` (top 3 per channel with direction and the channel's typical value),
+`channel_typical_video.csv` (median of each feature), `channel_features.csv` (labels, steps, triage),
+`channel_model_info.json` (freeze date, model, penalty, curve, headline backtest numbers). The notebook-11 files that
+the current `app.py` reads are untouched.
+
+**Old numbers that changed** (section 9, old setup → day-7 setup): separate per-channel models 16% → 13% (newest 20%)
+explained; advice right 62-66% → 67% (newest 20%) / 61% (three periods), random still ~50%; views gap on the middle
+channel +6% → +11% (newest 20%), +1% to +9% → +5% (three periods); best penalty 300 → 1,000 (300 within 0.002);
+rank 1-3 right 55-69% → 58-64%; newer videos +36% (middle channel, raw) → +47% above a model that already has the
+upload-date control.
+
+---
+
 ## 9. Evidence so far (old setup)
 
 These results come from the 2026-12-06 snapshot, with total views as the outcome and log(age) as a control. Scripts are in
 `analysis/model_exploration/`. They justify the decisions above; the build recomputes the main ones for day-7 views.
 
-- **Model designs:** separate per channel 16%, shared + per-channel adjustment 14%, shared 10% explained (long-form,
+- **Model designs** *(day-7 setup: 13%, see Results)*: separate per channel 16%, shared + per-channel adjustment 14%, shared 10% explained (long-form,
   newest 20%). Shorts: 2/1/0%. Unseen channels: about 0%.
-- **Advice:** right 62-66% of the time, vs 48-53% for random advice. Views gap on the middle channel +6% (newest 20%) and
+- **Advice** *(day-7 setup: 61-67%, see Results)*: right 62-66% of the time, vs 48-53% for random advice. Views gap on the middle channel +6% (newest 20%) and
   +1% to +9% (three periods), so we claim direction, not size.
-- **Penalty:**
+- **Penalty** *(day-7 setup: 1,000 best, 300 tied; see Results)*:
   - share explained on the tuning slice: 100 → 0.19, **300 → 0.24**, 1,000 → 0.23, 3,000 → 0.17;
   - the advice barely changes between penalties 30 and 3,000 (59-68% right).
-- **Number of suggestions:** suggestions ranked 1-3 were right 55-69% of the time, those ranked 4-5 only 38-59%.
+- **Number of suggestions** *(day-7 setup: ranks 1-3 right 58-64%)*: suggestions ranked 1-3 were right 55-69% of the time, those ranked 4-5 only 38-59%.
 - **Time vs random split:** a random split explained 24% vs 16% for the time split, but the advice was the same (63% vs
   62%). Newest videos averaged +36% more views on the middle channel, higher on 83% of channels.
 - **Notebook 11's general drivers:** only 5 of 20 held up on later-tagged videos.
@@ -201,8 +314,8 @@ These results come from the 2026-12-06 snapshot, with total views as the outcome
 | 4 | Each point on the 0-4 scale counts the same | Steps over- or understated | Partly (notebook 06) |
 | 5 | Traits work independently | Combinations missed | Partly: allowing combinations didn't help (notebook 11) |
 | 6 | Effects are percentages, the same for big and small videos | Sizes off | No; we don't claim sizes |
-| 7 | Day-7 estimates are accurate for videos first recorded long after day 7 | Noisy outcome for most videos | Only checkable up to ~50 days back (section 6); the advice backtest covers the rest |
-| 8 | Channel growth is a straight-line trend in upload date | Growth gets credited to traits | No: the build should plot leftover error against upload date |
+| 7 | Day-7 estimates are accurate for videos first recorded long after day 7 | Noisy outcome for most videos | Up to 45 days back: 6-12% typical error, no bias (Results). Beyond that only the advice backtest, which tied between the two curves |
+| 8 | Channel growth is a straight-line trend in upload date | Growth gets credited to traits | **Checked 12-09: doesn't hold.** Newest videos beat the trend (+47% median channel, out of sample); advice metrics unaffected, predicted levels are (Results) |
 | 9 | One penalty suits every channel | Too much or too little caution on some | Partly: advice barely moved with the penalty |
 | 10 | Our channels resemble other creators | Results don't carry over | No: the team picked them (median 4.9M subscribers) |
 
