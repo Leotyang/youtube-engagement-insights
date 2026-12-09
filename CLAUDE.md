@@ -77,6 +77,21 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-09 (later, setup settled):** Outcome switched to **day-7 views**, one row per video; videos first recorded
+  after day 7 get a growth-curve estimate (general vs per-channel curve, decided by a test). All video details go in,
+  upload date is the time control (no age term left to absorb channel growth), the 3 rarest traits are dropped (76
+  kept), ridge vs elastic net is decided by the time-ordered backtest, ties (< 4 points) go to the simpler option, and
+  the numbers are frozen on the 2026-12-09 snapshot. The modeling table will be `youtube.mart_long_form_videos`. The
+  build goes to the always-on machine on branch `leotyang/model` (prompt in `docs/MODELING_ASSUMPTIONS.md` section 11).
+  The exploratory scripts behind the old numbers are in `analysis/model_exploration/`. Time-split check: a random split
+  explained 24% vs 16% for newest-20%, but advice was the same (63% vs 62%).
+- **2026-12-09:** `docs/MODELING_ASSUMPTIONS.md` rewritten as the one doc to review before presenting: data, features,
+  model, calculation, advice rules, backtest, assumptions, decisions (made and open), likely questions. Every setting now
+  has a number behind it (sensitivity runs on the Dec 6 snapshot): penalty 300 best on the tuning period (0.24 vs 0.23
+  at 1,000); channel minimum 15-60 gives the same accuracy (63-66%); suggestions 4-5 are right much less often than 1-3.
+  Leo chose steps of +1 trait point / switch / double length (tie with other rules: 62% / 66% right vs ~50% random).
+  The "not enough evidence" cutoff no longer separates cleanly with these steps (open). The Dec 8 nightly runs on the
+  new layout succeeded (ingest 14,972 videos, tagging 35).
 - **2026-12-07 (repo layout):** `src/` split by job: `src/youtube-ingest/` (`ingest.py`, `youtube_api.py`), `src/tag/`
   (`tag_videos.py`, `backfill_tags.py`), `src/model/` (`analysis_tools.py`; the per-channel model goes here). Shared modules
   stay directly in `src/`: `config.py`, `bigquery_io.py`, `sheet.py`, `traits.py`. Scripts in a subfolder put `src/` on

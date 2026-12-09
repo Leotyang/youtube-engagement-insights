@@ -3,7 +3,7 @@
 Working notes for the next stage after YouTube ingestion. See [README.md](README.md) for
 the project overview and [CLAUDE.md](CLAUDE.md) for the status log.
 
-Last updated: 2026-12-07 (final design: long-form only, one model per channel; see docs/MODELING_ASSUMPTIONS.md)
+Last updated: 2026-12-09 (day-7 setup settled; build handed to the always-on machine; see docs/MODELING_ASSUMPTIONS.md)
 
 ---
 
@@ -14,12 +14,14 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 **Final design (2026-12-07; report, presentation and app due Thu 2026-12-10).** Setup: [docs/MODELING_ASSUMPTIONS.md](docs/MODELING_ASSUMPTIONS.md)
 - [x] Record the modeling setup and assumptions
 - [x] Split `src/` into `youtube-ingest/`, `tag/` and `model/`; workflows point at the new paths
-- [ ] Merge to `main` so the nightly runs use the new layout; start both workflows by hand once to check (`dry_run` for tagging)
-- [ ] Shared long-form table (one row per tagged video, one snapshot date) that every notebook reads
-- [ ] Model code in `src/model/` and a proof notebook: one ridge per channel, top 3 suggestions, backtest (must reproduce the numbers in the assumptions doc)
-- [ ] Rule for "not enough evidence"
-- [ ] Data notebook and tag-quality notebook; move the other notebooks to `notebooks/archive/`
-- [ ] Dashboard page: typical video, 3 things to try, how sure we are
+- [x] Merge to `main` so the nightly runs use the new layout (checked: Dec 8 ingest and tagging succeeded on `6f0ffbb`)
+- [x] Settle the setup (2026-12-09): day-7 views, one row per video, upload date as time control, ridge vs elastic net, time-ordered backtest; prompt for the always-on machine in `docs/MODELING_ASSUMPTIONS.md` section 11
+- [ ] (always-on machine, branch `leotyang/model`) Modeling table `youtube.mart_long_form_videos` with day-7 views
+- [ ] (always-on machine) Growth-curve test: general vs per-channel, then fill in day-7 estimates
+- [ ] (always-on machine) Per-channel model in `src/model/`, ridge vs elastic net, backtest; proof notebook `15_channel_advice`; exports to `dashboard/model/`
+- [ ] Decide what the app may suggest, the "not enough evidence" rule and whether to show % sizes (after the build)
+- [ ] Dashboard page: typical video, 3 things to try, how sure we are, length slider over the channel's range
+- [ ] Move superseded notebooks to `notebooks/archive/`
 - [ ] Assign report and presentation sections to teammates
 - [ ] Written report; new 20-minute deck; rehearsal
 
