@@ -201,8 +201,9 @@ Copy everything in the block below into Claude Code on the always-on machine, st
 
 ```text
 You are building the final per-channel model for the youtube-engagement-insights repo (USC DSO 585). Leo is on a flight
-and cannot answer questions or type passwords until the build is done. Everything you need is in
-docs/MODELING_ASSUMPTIONS.md (read it fully first, then CLAUDE.md and TODO.md). The presentation is Thursday 2026-12-10,
+and cannot answer questions or type passwords until the build is done. First run
+`GIT_TERMINAL_PROMPT=0 git fetch origin && git checkout leotyang/pipeline && git pull`, so you have the latest files.
+Everything you need is in docs/MODELING_ASSUMPTIONS.md (read it fully, then CLAUDE.md and TODO.md). The presentation is Thursday 2026-12-10,
 so finish as soon as possible and push after every step.
 
 PERMISSIONS FOR THIS BUILD (Leo pre-approved; they override the usual "ask before editing / pushing"):
