@@ -7,6 +7,11 @@ whenever one of these changes. Last updated: 2026-12-09 (switched to day-7 views
 
 *Updated by the machine doing the build (section 11). Newest entry on top.*
 
+- 2026-12-09 20:15 UTC, step 1 (`src/model/build_dataset.py`, first build on the 12-08 snapshot): 3,582 tagged
+  long-form videos, 23 channels (median 69 videos per channel, min 27, max 902 = Club 520 Podcast, a quarter of all
+  rows). Day 7 recorded for 419 videos, estimated for 3,163; the estimates start from a snapshot at day 36 / 93 / 183 /
+  272 / 328 (10th / 25th / 50th / 75th / 90th percentile). Made for kids is 0 and HD is 1 for every video, so both drop
+  out. Panel cached in `data/model/` (gitignored).
 - 2026-12-09 19:50 UTC, step 0 (preflight, Leo's Linux machine): branch `leotyang/model` created from
   `leotyang/pipeline` and pushed (SSH works without a password, with or without the keyring socket). `gh` is not
   installed (not needed for the build). `.env` and its key file are fine; BigQuery read works (latest snapshot
