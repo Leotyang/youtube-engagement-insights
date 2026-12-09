@@ -13,6 +13,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import ElasticNet, Ridge
 
 TARGET = "log_views_day7"
+TIME_FEATURE = "upload_years"
 TUNING_SPLITS = [(0.6, 0.8)]
 FINAL_SPLITS = [(0.8, 1.0)]
 PERIOD_SPLITS = [(0.5, 0.7), (0.7, 0.85), (0.85, 1.0)]
@@ -45,12 +46,28 @@ def make_model(spec):
 
 
 def fit_channel(df_X, y, spread, spec):
-    """Fit one channel. Returns per-unit slopes (log views per unit of each feature) and the training averages."""
+    """Fit one channel. Returns per-unit slopes (log views per unit of each feature) and the training averages.
+    With spec["free_time"], the time control (TIME_FEATURE) is left unpenalized: the other features and the outcome
+    have the time trend taken out first (Frisch-Waugh), the penalized model is fit on what is left, and the time
+    slope is then the plain least-squares slope of what the other features don't explain."""
     x_mean, y_mean = df_X.mean(), y.mean()
+    Z = ((df_X - x_mean) / spread).to_numpy()
+    y_centered = (y - y_mean).to_numpy()
+    time_column = list(df_X.columns).index(TIME_FEATURE) if TIME_FEATURE in df_X.columns else None
+    free_time = spec.get("free_time", False) and time_column is not None and (Z[:, time_column] ** 2).sum() > 1e-12
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
-        model = make_model(spec).fit(((df_X - x_mean) / spread).to_numpy(), (y - y_mean).to_numpy())
-    return {"slope": pd.Series(model.coef_, index=df_X.columns) / spread, "x_mean": x_mean, "y_mean": y_mean}
+        if not free_time:
+            coef = make_model(spec).fit(Z, y_centered).coef_
+        else:
+            time = Z[:, time_column]
+            others = np.delete(Z, time_column, axis=1)
+            time_share = time @ time
+            others_left = others - np.outer(time, time @ others / time_share)
+            y_left = y_centered - time * (time @ y_centered / time_share)
+            coef_others = make_model(spec).fit(others_left, y_left).coef_
+            coef = np.insert(coef_others, time_column, time @ (y_centered - others @ coef_others) / time_share)
+    return {"slope": pd.Series(coef, index=df_X.columns) / spread, "x_mean": x_mean, "y_mean": y_mean}
 
 
 def predict(fit, df_X):

@@ -1,0 +1,70 @@
+channel_id,channel_title,rank,feature,label,direction,log_change_per_step,pct_change_per_step,typical_value
+UC0k238zFx-Z8xFH0sxCrPJg,Architectural Digest,1,log2_duration,Video length (doubled),more,0.07232042854804867,7.499974949108343,9.560332834212442
+UC0k238zFx-Z8xFH0sxCrPJg,Architectural Digest,2,travel_exploration,Travel / Exploration,less,-0.06318745097436998,-6.1232515684683,0.0
+UC0k238zFx-Z8xFH0sxCrPJg,Architectural Digest,3,location_variety,Location Variety,more,0.048009430849258496,4.918054994142457,3.0
+UC4GYgpgZzfMhYr9y6rs5O6Q,Trust Me Bro,1,seasonal_holiday_tie_in,Seasonal / Holiday Tie-In,more,0.026446424633928885,2.6799234643157193,0.0
+UC4GYgpgZzfMhYr9y6rs5O6Q,Trust Me Bro,2,skit,Skit,more,0.010266507095277004,1.0319388493396113,0.0
+UC4GYgpgZzfMhYr9y6rs5O6Q,Trust Me Bro,3,celebrity_notable_guest,Celebrity / Notable Guest,less,-0.009768623097415718,-0.9721065083557832,0.0
+UC4PooiX37Pld1T8J5SYT-SQ,Good Mythical Morning,1,taste_test_tasting,Taste Test / Tasting,more,0.03836337088881125,3.9108746154338228,4.0
+UC4PooiX37Pld1T8J5SYT-SQ,Good Mythical Morning,2,log2_duration,Video length (doubled),more,0.03254460081833096,3.3079968328458276,10.449148645375436
+UC4PooiX37Pld1T8J5SYT-SQ,Good Mythical Morning,3,animation,Animation,more,0.030279204675524588,3.0742281845721338,1.0
+UC6n8I1UDTKP1IWjQMg6_TwA,The B1M,1,log2_duration,Video length (doubled),more,0.04991343663815994,5.11800987543033,9.952740512676924
+UC6n8I1UDTKP1IWjQMg6_TwA,The B1M,2,travel_exploration,Travel / Exploration,more,0.03221254132576802,3.2736981267604466,0.0
+UC6n8I1UDTKP1IWjQMg6_TwA,The B1M,3,animation,Animation,less,-0.008879740485845196,-0.8840432025983255,2.0
+UCBJycsmduvYEL83R_U4JriQ,Marques Brownlee,1,log2_duration,Video length (doubled),more,0.030975101145353217,3.1459821398624777,9.537218400538595
+UCBJycsmduvYEL83R_U4JriQ,Marques Brownlee,2,review,Review,more,0.017439865215488067,1.7592827585411541,4.0
+UCBJycsmduvYEL83R_U4JriQ,Marques Brownlee,3,seasonal_holiday_tie_in,Seasonal / Holiday Tie-In,less,-0.015756667048333544,-1.5633180201202228,0.0
+UCBa659QWEk1AI4Tg--mrJ2A,Tom Scott,1,vlog,Vlog,less,-0.014775716597171928,-1.4667091360039128,3.0
+UCBa659QWEk1AI4Tg--mrJ2A,Tom Scott,2,challenge,Challenge,less,-0.01168388844875721,-1.1615896883694943,1.0
+UCBa659QWEk1AI4Tg--mrJ2A,Tom Scott,3,documentary_investigation,Documentary / Investigation,more,0.00948640064887523,0.9531539168631102,2.5
+UCJ901NqoRaXMnIm7aOjLyuA,Fallow,1,series_recurring_format,Series / Recurring Format,more,0.04038351623765119,4.121001857807211,0.0
+UCJ901NqoRaXMnIm7aOjLyuA,Fallow,2,travel_exploration,Travel / Exploration,less,-0.013993944016350622,-1.389648392845078,0.0
+UCJ901NqoRaXMnIm7aOjLyuA,Fallow,3,celebrity_notable_guest,Celebrity / Notable Guest,more,0.01238408574939033,1.2461086070537213,0.0
+UCP0f9FXZ4g-MxAqSUreHpCw,Taylor Bell,1,series_recurring_format,Series / Recurring Format,more,0.011657934356391989,1.1726152911193122,1.0
+UCP0f9FXZ4g-MxAqSUreHpCw,Taylor Bell,2,transformation,Transformation,less,-0.011655144775821774,-1.1587486685995623,0.0
+UCP0f9FXZ4g-MxAqSUreHpCw,Taylor Bell,3,log2_duration,Video length (doubled),more,0.010623946948311216,1.0680581455670886,10.33427328530719
+UCPD_bxCRGpmmeQcbe2kpPaA,First We Feast,1,log2_duration,Video length (doubled),more,0.1041188290851538,10.97323155568109,10.011924543841522
+UCPD_bxCRGpmmeQcbe2kpPaA,First We Feast,2,challenge,Challenge,more,0.07090711583261773,7.348151180107611,4.0
+UCPD_bxCRGpmmeQcbe2kpPaA,First We Feast,3,taste_test_tasting,Taste Test / Tasting,more,0.05998987746140232,6.182579811833357,4.0
+UCV6KDgJskWaEckne5aPA0aQ,Graham Stephan,1,animation,Animation,less,-0.025981994039137875,-2.564736639381279,0.0
+UCV6KDgJskWaEckne5aPA0aQ,Graham Stephan,2,editing_pace,Editing Pace,less,-0.011744370828753322,-1.1675674898825201,3.0
+UCV6KDgJskWaEckne5aPA0aQ,Graham Stephan,3,narrated,Narrated,less,-0.01046138025654255,-1.0406850336505482,1.0
+UCX6b17PVsYBQ0ip5gyeme-Q,CrashCourse,1,celebrity_notable_guest,Celebrity / Notable Guest,more,0.02850394911746738,2.8914074129043255,0.0
+UCX6b17PVsYBQ0ip5gyeme-Q,CrashCourse,2,animation,Animation,more,0.026512417271119568,2.686699806843565,3.0
+UCX6b17PVsYBQ0ip5gyeme-Q,CrashCourse,3,emotional,Emotional,less,-0.02294236066309657,-2.2681185841770213,0.0
+UCYLf5YEC59GX69au3yb1-KQ,SubwayTakes with Kareem Rahma,1,trend_participation,Trend Participation,more,0.07453937754629351,7.738776757366566,0.0
+UCYLf5YEC59GX69au3yb1-KQ,SubwayTakes with Kareem Rahma,2,skit,Skit,more,0.05245756897698422,5.385784486337468,0.0
+UCYLf5YEC59GX69au3yb1-KQ,SubwayTakes with Kareem Rahma,3,log2_duration,Video length (doubled),less,-0.040418444576148016,-3.96125138739135,10.174925682500678
+UCaTxfj0BzL-MaCy-YUqPRoQ,THE RACE,1,vlog,Vlog,less,-0.06335683288204065,-6.139151244606801,0.0
+UCaTxfj0BzL-MaCy-YUqPRoQ,THE RACE,2,giveaway_generosity,Giveaway / Generosity,more,0.04822691317018242,4.940875297665746,0.0
+UCaTxfj0BzL-MaCy-YUqPRoQ,THE RACE,3,travel_exploration,Travel / Exploration,less,-0.046616584527373425,-4.554672040122538,0.0
+UCazRf1jcMNZEL1MS5i_rWQQ,Midwest Safety,1,log2_duration,Video length (doubled),more,0.12095725535940666,12.857667073214316,9.733015321685963
+UCazRf1jcMNZEL1MS5i_rWQQ,Midwest Safety,2,series_recurring_format,Series / Recurring Format,less,-0.10799907802267224,-10.237157597689093,1.0
+UCazRf1jcMNZEL1MS5i_rWQQ,Midwest Safety,3,edgy_shock_value,Edgy / Shock Value,less,-0.037824368334753423,-3.711796138281439,2.0
+UCbaGn5VkOVlcRgIWAHcrJKA,Cut,1,music_performance,Music / Performance,less,-0.009912177083727292,-0.9863213369004843,0.0
+UCbaGn5VkOVlcRgIWAHcrJKA,Cut,2,taste_test_tasting,Taste Test / Tasting,more,0.00970512575961583,0.9752373216427265,0.0
+UCbaGn5VkOVlcRgIWAHcrJKA,Cut,3,suspense_cliffhanger,Suspense / Cliffhanger,less,-0.009155400768855284,-0.9113617698049374,3.0
+UCd2KNtfphz8HvYzM4pwtHmg,triple j,1,series_recurring_format,Series / Recurring Format,less,-0.12342770959160033,-11.611446461908479,1.0
+UCd2KNtfphz8HvYzM4pwtHmg,triple j,2,celebrity_notable_guest,Celebrity / Notable Guest,more,0.11621969252312292,12.324261303243325,0.0
+UCd2KNtfphz8HvYzM4pwtHmg,triple j,3,direct_address,Direct Address,less,-0.11256524731382742,-10.646095581595118,1.0
+UCdBK94H6oZT2Q7l0-b0xmMg,ShortCircuit,1,log2_duration,Video length (doubled),more,0.0691356503605778,7.1581559714658765,9.73809225962049
+UCdBK94H6oZT2Q7l0-b0xmMg,ShortCircuit,2,vlog,Vlog,more,0.039093658700010345,3.9867871762516445,1.0
+UCdBK94H6oZT2Q7l0-b0xmMg,ShortCircuit,3,comedy,Comedy,more,0.03152443807255663,3.202659602830941,2.0
+UCgmDCcn9oo7m9XCIfi8eavw,turning the tables,1,emotional,Emotional,more,0.01541245671684985,1.5531841175247312,1.0
+UCgmDCcn9oo7m9XCIfi8eavw,turning the tables,2,editing_pace,Editing Pace,more,0.010978686582063054,1.1039173514623954,2.0
+UCgmDCcn9oo7m9XCIfi8eavw,turning the tables,3,comedy,Comedy,more,0.006456887733223008,0.6477778371454236,2.0
+UCld68syR8Wi-GY_n4CaoJGA,Brodie Robertson,1,seasonal_holiday_tie_in,Seasonal / Holiday Tie-In,less,-0.05132153186045837,-5.002682522052244,0.0
+UCld68syR8Wi-GY_n4CaoJGA,Brodie Robertson,2,trend_participation,Trend Participation,more,0.03400917105683423,3.4594095005854717,0.0
+UCld68syR8Wi-GY_n4CaoJGA,Brodie Robertson,3,gameplay,Gameplay,more,0.029151730262832548,2.958080118976007,0.0
+UCoA3lm9UTWDWK8Z1kcoWQcA,Club 520 Podcast,1,trend_participation,Trend Participation,more,0.11530507233160447,12.221574232850383,0.0
+UCoA3lm9UTWDWK8Z1kcoWQcA,Club 520 Podcast,2,controversy,Controversy,more,0.10483760865349731,11.053025520856869,1.0
+UCoA3lm9UTWDWK8Z1kcoWQcA,Club 520 Podcast,3,log2_duration,Video length (doubled),more,0.09795446969450305,10.291256801915837,9.068778277985412
+UCoOae5nYA7VqaXzerajD0lg,Ali Abdaal,1,tutorial,Tutorial,more,0.03153244283479096,3.203485718889439,3.0
+UCoOae5nYA7VqaXzerajD0lg,Ali Abdaal,2,animation,Animation,less,-0.030102346219696263,-2.9653782800858486,1.0
+UCoOae5nYA7VqaXzerajD0lg,Ali Abdaal,3,giveaway_generosity,Giveaway / Generosity,more,0.024039530472398513,2.4330809371079374,0.0
+UCtPrkXdtCM5DACLufB9jbsA,MrBallen,1,editing_pace,Editing Pace,more,0.014035634949831205,1.4134596930084455,2.0
+UCtPrkXdtCM5DACLufB9jbsA,MrBallen,2,edgy_shock_value,Edgy / Shock Value,more,0.012015507901558071,1.2087984105202938,0.0
+UCtPrkXdtCM5DACLufB9jbsA,MrBallen,3,log2_duration,Video length (doubled),more,0.011886468665356073,1.195739347060386,10.592437671454142
+UCyXiDU5qjfOPxgOPeFWGwKw,Throttle House,1,animation,Animation,more,0.011390180686526929,1.1455295783965793,0.0
+UCyXiDU5qjfOPxgOPeFWGwKw,Throttle House,2,skit,Skit,more,0.011198683520903157,1.1261623506105993,1.0
+UCyXiDU5qjfOPxgOPeFWGwKw,Throttle House,3,travel_exploration,Travel / Exploration,more,0.010088607143132304,1.013966870907678,0.0
