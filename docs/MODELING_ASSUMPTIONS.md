@@ -7,6 +7,12 @@ whenever one of these changes. Last updated: 2026-12-09 (switched to day-7 views
 
 *Updated by the machine doing the build (section 11). Newest entry on top.*
 
+- 2026-12-09 19:50 UTC, step 0 (preflight, Leo's Linux machine): branch `leotyang/model` created from
+  `leotyang/pipeline` and pushed (SSH works without a password, with or without the keyring socket). `gh` is not
+  installed (not needed for the build). `.env` and its key file are fine; BigQuery read works (latest snapshot
+  2026-12-08) and write works (`youtube.mart_access_check` created and dropped). All Python packages are present in
+  conda base (Python 3.14). The 2026-12-09 snapshot isn't in yet: the code is written against the latest date and
+  rebuilt on 12-09 once the ingest lands.
 - 2026-12-09: setup settled; build not started.
 
 ---
