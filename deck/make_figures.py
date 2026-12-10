@@ -1,7 +1,7 @@
 """Charts for the final deck and report (docs/figures/final_*.png), from the mart table's CSV copy and the cached daily
 panel in data/model/ (run src/model/build_dataset.py and notebooks/15_channel_advice.ipynb first).
 
-    python deck/make_figures.py [example channel title]
+    python deck/make_figures.py [example channel title] [example video id for the growth curve]
 
 Also prints the numbers the deck quotes (example channel's suggestions and checks, backtest counts) so the slides can
 be checked against them."""
@@ -20,7 +20,8 @@ import growth_curve  # noqa: E402
 
 FIG_DIR = os.path.join(REPO, "docs", "figures")
 RED, DARK, GREY, LIGHT, GREEN = "#E8231E", "#282828", "#9E9E9E", "#E6E6E6", "#2E7D32"
-EXAMPLE_CHANNEL = sys.argv[1] if len(sys.argv) > 1 else "Hasan Minhaj"
+EXAMPLE_CHANNEL = sys.argv[1] if len(sys.argv) > 1 else "First We Feast"
+EXAMPLE_VIDEO = sys.argv[2] if len(sys.argv) > 2 else "mv1brPRyNtE"
 
 plt.rcParams.update({"font.size": 12, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": DARK,
                      "axes.labelcolor": DARK, "xtick.color": DARK, "ytick.color": DARK, "font.family": "DejaVu Sans"})
@@ -43,9 +44,7 @@ df_panel = pd.read_parquet(os.path.join(bd.DATA_DIR, f"panel_long_form_{summary[
 curve = growth_curve.GrowthCurve().fit(growth_curve.build_pairs(df_panel))
 ages = np.arange(1, 366)
 multiple = np.exp(curve.G(ages) - curve.G([7])[0])
-df_estimated = df_mart[(df_mart["day7_source"] == "estimated") & df_mart["snapshot_age_days"].between(40, 70)]
-counts = df_panel[df_panel["video_id"].isin(df_estimated["video_id"])].groupby("video_id").size()
-example_video = df_estimated[df_estimated["video_id"].isin(counts[counts >= 20].index)].iloc[0]
+example_video = df_mart[df_mart["video_id"] == EXAMPLE_VIDEO].iloc[0]
 df_video_panel = df_panel[df_panel["video_id"] == example_video["video_id"]].sort_values("age_days")
 
 fig, (ax_curve, ax_video) = plt.subplots(1, 2, figsize=(13, 4.6))
