@@ -16,7 +16,9 @@ DSO 585 (Data-Driven Consulting); background and research questions are in [docs
 
 ## Status
 
-Ongoing project. As of 2026-11-27:
+Final deliverables done 2026-12-10: report ([docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)), deck, and the per-channel
+advice app. Headline: on each channel's newest 20% of videos, the top-3 advice pointed the right way 65% of the time
+(random changes: 50%). As of 2026-11-27:
 
 | | |
 |---|---|
@@ -99,18 +101,18 @@ pip install -r requirements-notebooks.txt streamlit
 streamlit run dashboard/app.py
 ```
 
-1. Pick a format (long-form or Shorts) and a creator in the sidebar. Every slider starts at that creator's typical
-   video (the median of their videos at least 14 days old).
-2. Move a slider. The cards show the predicted views, likes and likes per 1,000 views compared with the typical video,
-   with a 90% range from 200 refits on resampled channels. "Where the change comes from" splits the change by feature.
-3. **Suggest 3 changes** picks the three single changes with the largest predicted gain that at least 95% of the
-   refits agree on. Traits move at most two levels; subject-matter traits (the creator's niche) and traits whose AI
-   tags disagreed with human tags (marked ⚠) are never suggested.
+1. Pick a channel in the sidebar (First We Feast is the default). The top row shows the day-7 views of the channel's
+   typical video and of its last 10 videos, and its typical length.
+2. **3 things to try**: the three changes with the largest gain per step on that channel's own videos (one trait
+   point, switching a yes/no trait, or doubling the length). Subject matter (the creator's niche), unreliably tagged
+   traits, and traits already at the end of their 0-4 scale are never suggested.
+3. **Try it**: sliders for the three changes; the estimate is the change against the typical video, not a forecast.
+4. **How sure we are**: how often advice like this held up on each channel's newer videos in the backtest.
 
-The dashboard reads the model files that notebook 11 exports to `dashboard/model/`; it never queries BigQuery.
-Estimates are associations in past data, not guaranteed results.
+The app reads `dashboard/model/channel_*` (written by `src/model/export_model.py`); it never queries BigQuery.
+Suggestions are patterns in past videos, not guaranteed results.
 
-<!-- TODO: screenshot of the dashboard -->
+![Dashboard](docs/figures/final_dashboard.png)
 
 ## Data
 
@@ -186,7 +188,16 @@ jupyter notebook notebooks/                  # EDA and models (TODO: being updat
 ```
 `--env github` writes BigQuery only (the scheduled runs use it).
 
-Dashboard: TODO (not built yet).
+Model and app (frozen on the 2026-12-09 snapshot):
+
+```bash
+python src/model/build_dataset.py --curve general   # mart table youtube.mart_long_form_videos
+jupyter nbconvert --execute --to notebook --inplace notebooks/15_channel_advice.ipynb   # backtests
+python src/model/export_model.py                    # dashboard/model/channel_*
+python deck/make_figures.py                         # deck and report charts
+```
+
+Final report: [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md). Model setup and decisions: [docs/MODELING_ASSUMPTIONS.md](docs/MODELING_ASSUMPTIONS.md).
 
 ## Repo structure
 
@@ -204,13 +215,19 @@ src/
     tag_videos.py    tags the queue (--per-channel / --max-spend for backfills)
     backfill_tags.py repeats tag_videos.py under one total budget
   model/             modeling code
+    build_dataset.py   mart table: one row per long-form video, day-7 views + 105 features
+    growth_curve.py    growth curve that estimates day-7 views for videos first seen later
+    channel_model.py   per-channel ridge, time-ordered backtests, top-3 advice
+    export_model.py    writes dashboard/model/channel_*
     analysis_tools.py  helpers for the experiment notebooks
 notebooks/           experiments and proof only: 00 EDA, 01 OLS baseline, 02 Lasso, 03 AI vs manual tags, 04-06 professor-meeting analysis,
                      07 age options as presented (2026-11-12), 08 universal growth curve, 11 creator drivers (exports the
                      dashboard model)
-dashboard/           app.py (Streamlit) and model/ (effects, bootstrap refits, channel profiles from notebook 11)
+                     15 channel advice (final model: backtests and proof)
+dashboard/           app.py (Streamlit, per-channel advice) and model/ (exported model files); app_notebook11.py is the old prototype
+deck/                build_final_deck.py (final Google Slides deck), make_figures.py (charts), slides_api.py
 apps_script/         build_tagging_form.gs: Google Form for human trait tagging, synced to the sheet
-docs/                PROPOSAL.md (original project proposal)
+docs/                FINAL_REPORT.md, MODELING_ASSUMPTIONS.md, PROPOSAL.md (original proposal), figures/
 TODO.md              task list and open questions
 ```
 

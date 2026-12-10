@@ -1,11 +1,25 @@
 # Modeling setup, assumptions and decisions
 
 The one place for how the final model works: data, features, model, testing, advice, assumptions, decisions. Update it
-whenever one of these changes. Last updated: 2026-12-10 (day-7 build rerun on the 12-09 snapshot; Results updated).
+whenever one of these changes. Last updated: 2026-12-10 (scale-limit rule added to the advice; final numbers at the top of Results).
 
 ## Build status
 
 *Updated by the machine doing the build (section 11). Newest entry on top.*
+
+- 2026-12-10 (night), **final**: advice now respects the trait scale. A trait is not suggested as "more" when the
+  channel's typical (median) video is already at the top of its scale (4 of 4, or yes for a yes/no trait), nor as "less"
+  when it is at 0 (`SCALE_LIMITS` in `channel_model.py`). Before, First We Feast was told "more challenge" and "more
+  taste test" though Hot Ones already scores 4 of 4. Final numbers are at the top of Results. "For Leo" answers applied
+  as defaults (Leo can overturn any of them):
+  1. Tie rule: ridge stays. With the scale fix elastic net minus ridge is -1.5 / +3.4 / +2.2 (newest 20% / three
+     periods / pooled): a tie under every reading of the rule.
+  2. Upload-date control stays penalized (`FREE_TIME = False`). Unpenalized was tried on the final setup: right 63.1% /
+     60.0% (a tie), drift +30% instead of +47%, but share explained on the middle channel went negative (-2.0%).
+  3. The app shows no predicted view counts: it shows the typical and last-10 day-7 views, and the change against the
+     typical video.
+  4. The 4-point tie threshold is stated in the report, with the random spread next to it.
+  5. Middle-channel numbers are reported next to the pooled ones everywhere.
 
 - 2026-12-10 00:30 UTC, rerun on the **2026-12-09** freeze (ingest landed 00:02 UTC): mart, notebook 15 and exports
   rebuilt; Results section updated. 3,594 videos (+12), day 7 recorded for 431. Same choices: general curve (+1.4
@@ -193,6 +207,8 @@ Skip a channel in a split if it has fewer than 12 videos to learn from or fewer 
 2. **Candidates:** traits that aren't subject matter and aren't "drop or redefine", plus length and title length.
 3. Keep a candidate only if it varies on that channel: at least 5 videos on either side of the channel's median.
 4. **Suggest the top 3** by size of predicted change, each marked "more" or "less".
+5. **Scale limits** (added 2026-12-10): no "more" for a trait whose channel median is already 4 (or yes), no "less"
+   for one whose median is 0.
 
 **Still open, to decide from the build's results:**
 - what the app may suggest;
@@ -201,6 +217,28 @@ Skip a channel in a split if it has fewer than 12 videos to learn from or fewer 
 - the app's design.
 
 ## Results (day-7 setup)
+
+**Final numbers (2026-12-09 freeze, general curve, ridge 1,000, penalized time control, scale limits).** These are the
+numbers in the deck, the report and the app. The tables further down were computed before the scale-limit rule and
+differ by a few points.
+
+| | Newest 20% | Three periods | Pooled |
+|---|---|---|---|
+| Right direction | 64.6% (42 of 65) | 57.4% (109 of 190) | 59.2% (151 of 255) |
+| Random advice (10 draws, range) | 50.2% (37.9-64.1) | 49.7% (44.3-55.9) | 49.8% (46.3-54.5) |
+| Views gap, middle channel | +13.4% | +14.1% | |
+| Views gap, average channel (channels positive) | +15.0% (17 of 23) | +15.6% (15 of 23) | |
+| Views gap, random advice | -2.8% | -1.2% | |
+| Share explained, pooled / middle channel | 13.3% / 3.3% | 14.3% / 3.0% | |
+
+- Elastic net minus ridge: -1.5 / +3.4 / +2.2 points → ridge. Per-channel curve minus general: 0.0 / +2.6 / +2.0 → general.
+- By split (learn up to): 50% → 69%, 60% → 54%, 70% → 42%, 80% → 65%, 85% → 59% right. The 60% and 70% windows are at
+  or below chance.
+- By rank: suggestion 1 right 53%, 2 62%, 3 57%. Longer videos suggested 35 times, right 69%.
+- Example (First We Feast, 153 videos): longer videos +11.2% per doubling, more skit +5.4%, more gameplay +4.9% per
+  trait point. Newest-20% check: learned from 122, tested on 31; length, skit and animation all pointed the right way.
+
+Earlier numbers (before the scale-limit rule):
 
 Built on branch `leotyang/model` by the always-on machine (section 11). Snapshot **2026-12-09** (first built on 12-08,
 rerun when the 12-09 ingest landed; see Build status). Every number below comes from `notebooks/15_channel_advice.ipynb`, which

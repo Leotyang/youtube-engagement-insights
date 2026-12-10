@@ -3,7 +3,7 @@
 Working notes for the next stage after YouTube ingestion. See [README.md](README.md) for
 the project overview and [CLAUDE.md](CLAUDE.md) for the status log.
 
-Last updated: 2026-12-10 (day-7 build done on branch leotyang/model, rerun on the 12-09 snapshot; see docs/MODELING_ASSUMPTIONS.md → Results)
+Last updated: 2026-12-10 (final deck, report and app built on branch leotyang/model)
 
 ---
 
@@ -20,13 +20,16 @@ Kept in sync with actual project status (see [CLAUDE.md](CLAUDE.md)).
 - [x] Growth-curve test: general vs per-channel tie on the advice → general curve; estimates filled in
 - [x] Per-channel model `src/model/channel_model.py` (ridge 1,000; elastic net tied), backtest, notebook `15_channel_advice`, exports `dashboard/model/channel_*` (`src/model/export_model.py`)
 - [x] Rerun on the 2026-12-09 snapshot (landed 2026-12-10 00:02 UTC): `python src/model/build_dataset.py --curve general`, execute notebook 15, `python src/model/export_model.py`
-- [ ] Leo: review the build's "For Leo" questions (docs/MODELING_ASSUMPTIONS.md → Build status): which backtest the tie rule uses, unpenalized time control, anchoring predicted views on recent videos (assumption 8 fails)
+- [x] "For Leo" questions answered with defaults (docs/MODELING_ASSUMPTIONS.md → Build status, 2026-12-10 final): ridge, penalized time control, no predicted view counts in the app. Leo: overturn any you disagree with
+- [x] Advice respects the 0-4 scale (no "more" at 4 of 4, no "less" at 0)
 - [ ] Merge `leotyang/model` into `leotyang/pipeline` / `main` after review
-- [ ] Decide what the app may suggest, the "not enough evidence" rule and whether to show % sizes (after the build)
-- [ ] Dashboard page: typical video, 3 things to try, how sure we are, length slider over the channel's range (read `dashboard/model/channel_*`; predicted views need a recent-videos anchor)
+- [x] Decide what the app may suggest (42 candidates, top 3, scale limits) and show % per step as a rough guide; no "not enough evidence" rule beyond the 25-video minimum
+- [x] Dashboard `dashboard/app.py`: typical and last-10 videos, 3 things to try, sliders, how sure we are (old app kept as `dashboard/app_notebook11.py`)
 - [ ] Move superseded notebooks to `notebooks/archive/`
 - [ ] Assign report and presentation sections to teammates
-- [ ] Written report; new 20-minute deck; rehearsal
+- [x] Written report `docs/FINAL_REPORT.md` (+ .docx, .pdf), with literature review and model card
+- [x] New deck in Google Slides, built by `deck/build_final_deck.py` (23 slides, speaker notes on each)
+- [ ] Leo: add team names to the deck cover and the report; assign speakers; rehearse (aim 15-18 min + demo)
 
 **Final week (agreed 2026-11-27): help creators see what they control.** Uncontrollable factors (channel, age) are
 controlled, not studied; one model, one uncertainty method, one robustness check.

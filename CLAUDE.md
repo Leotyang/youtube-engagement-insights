@@ -77,6 +77,16 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-10 (night, final deliverables):** Advice now respects the trait scale (no "more" at 4 of 4, no "less" at 0;
+  `SCALE_LIMITS` in `channel_model.py`). Final numbers: right 65% of 65 (newest 20%) / 57% of 190 (three periods) /
+  59% pooled vs ~50% random; middle-channel views gap +13% / +14%; ridge and general curve kept (ties). Leo's six open
+  questions got defaults (ridge, penalized time control, no view forecasts in the app; see the doc's Build status).
+  Built: new Streamlit app `dashboard/app.py` (old one is `app_notebook11.py`); report `docs/FINAL_REPORT.md` (+ .docx,
+  .pdf; literature review, model card); new 23-slide deck in Google Slides
+  (https://docs.google.com/presentation/d/1-C4-3Wviz7567KTJJBUil7sYJ9Yi1eNH2Zn_oi8z9lg/edit) built by
+  `deck/build_final_deck.py` from the team's template, charts from `deck/make_figures.py` served from GitHub raw URLs at
+  a fixed commit. `--cleanup` removed the template's base slides, so a rebuild needs them restored first. Team names
+  still to add on the cover and report.
 - **2026-12-10 (day-7 rerun on the 12-09 freeze):** The 12-09 ingest landed at 00:02 UTC, so the mart, notebook 15 and
   exports were rebuilt on it: 3,594 videos, day 7 recorded for 431. Same choices (general curve, ridge 1,000); advice
   right 67% of 64 / 62% of 189, middle-channel views gap +12% / +5%, drift still +47%. Elastic net is now +5.4 points
@@ -385,6 +395,9 @@ short; this is a running log, not a report.
   collection or modeling has started yet.
 
 ## Progress deck (Google Slides) and how to continue it
+
+*This section is about the mid-semester progress deck. The final deck (2026-12-10) is a separate file, built by
+`deck/build_final_deck.py`; see the status log.*
 
 **Deck:** https://docs.google.com/presentation/d/1-wQADZx76ESW--hegJxXh0cmfvM0C9b7TkOz1WIRaqU/edit (team Drive,
 `DSO 585/Project`; "anyone with the link can edit"). Teammates edit it live, so **never re-upload a rebuilt .pptx**:
