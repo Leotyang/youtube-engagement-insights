@@ -18,12 +18,14 @@ import channel_model as cm
 
 OUT_DIR = os.path.join(bd.REPO, "dashboard", "model")
 SUMMARY_PATH = os.path.join(bd.DATA_DIR, "notebook15_summary.csv")
+RECENT_VIDEOS = 10
 
 if __name__ == "__main__":
     summary = pd.read_csv(SUMMARY_PATH).iloc[0]
     spec = {"kind": summary["spec_kind"], "alpha": float(summary["spec_alpha"])}
     if spec["kind"] == "enet":
         spec["l1_ratio"] = float(summary["spec_l1_ratio"])
+    spec["free_time"] = str(summary.get("spec_free_time", False)) == "True"
     client = bd.bq_client()
     df_mart = client.query(f"SELECT * FROM {bd.MART_TABLE}").to_dataframe().sort_values(["channel_id", "published_at"]).reset_index(drop=True)
     if df_mart["day7_curve"].iloc[0] != summary["curve"] or str(df_mart["freeze_date"].iloc[0]) != str(summary["freeze_date"]):
@@ -32,13 +34,22 @@ if __name__ == "__main__":
     features = bd.feature_columns(df_mart)
     df_info = bd.feature_info(features)
     df_coefficients, df_advice, df_typical = cm.refit_all(df_mart, features, df_info, spec)
+    recent = {channel_id: df_channel.tail(RECENT_VIDEOS)[cm.TARGET].median() for channel_id, df_channel in df_mart.groupby("channel_id")}
+    df_typical.insert(4, "recent_median_log_views_day7", df_typical["channel_id"].map(recent))
     os.makedirs(OUT_DIR, exist_ok=True)
     df_coefficients.to_csv(os.path.join(OUT_DIR, "channel_coefficients.csv"), index=False)
     df_advice.to_csv(os.path.join(OUT_DIR, "channel_advice.csv"), index=False)
     df_typical.to_csv(os.path.join(OUT_DIR, "channel_typical_video.csv"), index=False)
     df_info.reset_index().to_csv(os.path.join(OUT_DIR, "channel_features.csv"), index=False)
+    candidates = df_info.index[df_info["candidate"]].tolist()
+    range_rows = []
+    for channel_id, df_channel in df_mart.groupby("channel_id"):
+        for feature in candidates:
+            range_rows.append({"channel_id": channel_id, "feature": feature, "low": df_channel[feature].quantile(0.05),
+                               "high": df_channel[feature].quantile(0.95)})
+    pd.DataFrame(range_rows).to_csv(os.path.join(OUT_DIR, "channel_feature_range.csv"), index=False)
     info = {"freeze_date": str(summary["freeze_date"]), "target": "log(1 + views at day 7)", "model": summary["model"],
-            "spec": spec, "day7_curve": summary["curve"], "videos": int(len(df_mart)), "channels": int(df_mart["channel_id"].nunique()),
+            "spec": spec, "recent_videos": RECENT_VIDEOS, "day7_curve": summary["curve"], "videos": int(len(df_mart)), "channels": int(df_mart["channel_id"].nunique()),
             "features": len(features), "candidates": int(df_info["candidate"].sum()),
             "scaling": "features centered on the channel average and divided by the pooled within-channel spread before the penalty",
             "per_step": "log_change_per_step = slope_per_unit x step (+1 trait point, switch a yes/no trait, doubled length, +10 title characters)",

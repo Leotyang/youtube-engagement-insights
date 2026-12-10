@@ -26,6 +26,8 @@ TOP_N = 3
 MIN_SIDE = 5
 N_RANDOM_DRAWS = 10
 SEED = 585
+FREE_TIME = False
+SCALE_LIMITS = {"trait": [0, 4], "trait_binary": [0, 1]}
 
 
 def timeline_rank(df_mart):
@@ -89,10 +91,17 @@ def varying(df_X, candidates, min_side=MIN_SIDE):
 
 def pick_advice(slope, df_X, df_info, top_n=TOP_N):
     """Top suggestions by size of the predicted change per step (decision 12), each 'more' (+) or 'less' (-).
-    Features with a zero slope (elastic net) are never suggested. Returns log change per step, sorted by size."""
+    Features with a zero slope (elastic net) are never suggested, nor a step past the end of a trait's scale from the
+    channel's typical (median) video, e.g. 'more' of a 0-4 trait the channel already scores 4 on. Returns log change
+    per step, sorted by size."""
     options = varying(df_X, df_info.index[df_info["candidate"]].tolist())
     lift = (slope[options] * df_info.loc[options, "step"]).astype(float)
     lift = lift[lift != 0]
+    typical = df_X[lift.index].median()
+    for feature in lift.index:
+        limits = SCALE_LIMITS.get(df_info.loc[feature, "kind"])
+        if limits and ((lift[feature] > 0 and typical[feature] >= limits[1]) or (lift[feature] < 0 and typical[feature] <= limits[0])):
+            lift = lift.drop(feature)
     return lift.reindex(lift.abs().sort_values(ascending=False).index).head(top_n), options
 
 
@@ -211,16 +220,17 @@ def tune(df_mart, features, df_info, specs, target=TARGET):
 
 
 def ridge_specs():
-    return [{"kind": "ridge", "alpha": alpha} for alpha in RIDGE_GRID]
+    return [{"kind": "ridge", "alpha": alpha, "free_time": FREE_TIME} for alpha in RIDGE_GRID]
 
 
 def enet_specs():
-    return [{"kind": "enet", "alpha": alpha, "l1_ratio": l1_ratio} for alpha in ENET_ALPHA_GRID for l1_ratio in ENET_L1_GRID]
+    return [{"kind": "enet", "alpha": alpha, "l1_ratio": l1_ratio, "free_time": FREE_TIME}
+            for alpha in ENET_ALPHA_GRID for l1_ratio in ENET_L1_GRID]
 
 
 def best_spec(df_tuning):
     row = df_tuning.loc[df_tuning["share_explained"].idxmax()]
-    spec = {"kind": row["kind"], "alpha": float(row["alpha"])}
+    spec = {"kind": row["kind"], "alpha": float(row["alpha"]), "free_time": bool(row.get("free_time", False))}
     if row["kind"] == "enet":
         spec["l1_ratio"] = float(row["l1_ratio"])
     return spec

@@ -1,260 +1,163 @@
-"""Creator dashboard: pick a channel, move a slider per feature, see the predicted change in views, likes and likes
-per 1,000 views compared with that channel's typical video. Reads the model files notebook 11 exports to
-dashboard/model/ (no BigQuery at runtime).
+"""Creator advice page: pick a channel, see its typical video, the 3 changes most worth trying in the next one, and how
+often this kind of advice held up when we tested it on videos the model had not seen.
+
+Reads the files src/model/export_model.py writes to dashboard/model/channel_* (no BigQuery at runtime).
+
+Predicted view counts are deliberately not shown: every channel's newest videos beat the model's time trend
+(assumption 8 in docs/MODELING_ASSUMPTIONS.md), so a predicted level would run low. Changes are shown relative to the
+channel's own typical video instead, which the trend does not affect.
 
 Run: streamlit run dashboard/app.py
 """
 import json
 import os
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
-TARGETS = ["views", "likes", "likes per 1k views"]
-MAX_TRAIT_MOVE = 2
-SUGGESTIONS = 3
-NICHE_GROUPS = ["Subject Matter"]
-UNRELIABLE = "drop or redefine"
-UPLOAD_BLOCKS = ["night (0-6)", "morning (6-12)", "afternoon (12-18)", "evening (18-24)"]
-WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+RED, GREY, DARK = "#E62117", "#9E9E9E", "#282828"
+DEMO_CHANNEL = "First We Feast"
 
-st.set_page_config(page_title="Creator Trait Explorer", layout="wide")
+st.set_page_config(page_title="What to try in your next video", layout="wide")
 
 
 @st.cache_data
-def load_model():
-    df_effects = pd.read_csv(os.path.join(MODEL_DIR, "effects.csv"))
-    df_channels = pd.read_csv(os.path.join(MODEL_DIR, "channels.csv"))
-    df_features = pd.read_csv(os.path.join(MODEL_DIR, "features.csv"), index_col="feature")
-    df_bootstrap = pd.read_csv(os.path.join(MODEL_DIR, "bootstrap.csv.gz"))
-    bootstrap = {}
-    for (format_name, target), df_group in df_bootstrap.groupby(["format", "target"]):
-        bootstrap[(format_name, target)] = df_group.pivot(index="draw", columns="feature", values="coef")
-    info = json.load(open(os.path.join(MODEL_DIR, "model_info.json")))
-    return df_effects, df_channels, df_features, bootstrap, info
+def load():
+    df_advice = pd.read_csv(os.path.join(MODEL_DIR, "channel_advice.csv"))
+    df_coefficients = pd.read_csv(os.path.join(MODEL_DIR, "channel_coefficients.csv"))
+    df_typical = pd.read_csv(os.path.join(MODEL_DIR, "channel_typical_video.csv"))
+    df_features = pd.read_csv(os.path.join(MODEL_DIR, "channel_features.csv"), index_col="feature")
+    df_range = pd.read_csv(os.path.join(MODEL_DIR, "channel_feature_range.csv"))
+    info = json.load(open(os.path.join(MODEL_DIR, "channel_model_info.json")))
+    return df_advice, df_coefficients, df_typical, df_features, df_range, info
 
 
-df_effects, df_channels, df_feature_info, bootstrap, info = load_model()
-
-st.title("What can I change to get more views?")
-st.caption(f"Model fitted on {sum(info['videos'].values()):,} tagged videos at least {info['min_age_days']} days old "
-           f"(snapshot {info['snapshot_date']}). Every estimate compares a video with its own channel's typical video. "
-           "These are associations in past data, not guaranteed results.")
-
-with st.sidebar:
-    format_name = st.radio("Format", ["Long-form", "Shorts"], horizontal=True)
-    df_format_channels = df_channels[df_channels["format"] == format_name].sort_values("channel_title")
-    channel_title = st.selectbox("Creator", df_format_channels["channel_title"])
-    channel = df_format_channels[df_format_channels["channel_title"] == channel_title].iloc[0]
-    sort_target = st.radio("Rank and suggest by", TARGETS, index=0)
-    show_all = st.checkbox("Show features without a clear effect", value=False)
-
-df_model = df_effects[df_effects["format"] == format_name]
-features = df_model[df_model["target"] == "views"]["feature"].tolist()
-coef = {target: df_model[df_model["target"] == target].set_index("feature")["coef"] for target in TARGETS}
-df_rank = df_model[df_model["target"] == sort_target].set_index("feature")
+def describe(feature, value):
+    """A feature value in the creator's units: minutes for length, characters for title length, 0-4 or yes/no for traits."""
+    if feature == "log2_duration":
+        return f"{2 ** value / 60:.1f} min"
+    if feature == "title_length":
+        return f"{value:.0f} characters"
+    if df_features.loc[feature, "kind"] == "trait_binary":
+        return "yes" if value >= 0.5 else "no"
+    return f"{value:.0f} of 4"
 
 
-def typical_values():
-    """The channel's typical video: median of each feature; the most common upload block and weekday."""
-    values = {}
-    for feature in features:
-        kind = df_feature_info.loc[feature, "kind"]
+df_advice, df_coefficients, df_typical, df_features, df_range, info = load()
+backtest = info["backtest"]
+
+st.title("What to try in your next video")
+st.caption("Based on your own past long-form videos: the changes that went with more views at day 7 on your channel. "
+           f"{info['channels']} channels, {info['videos']:,} videos, data frozen on {info['freeze_date']}.")
+
+channel_titles = sorted(df_typical["channel_title"])
+channel_title = st.sidebar.selectbox("Channel", channel_titles,
+                                     index=channel_titles.index(DEMO_CHANNEL) if DEMO_CHANNEL in channel_titles else 0)
+typical = df_typical[df_typical["channel_title"] == channel_title].iloc[0]
+channel_id = typical["channel_id"]
+df_channel_advice = df_advice[df_advice["channel_id"] == channel_id].sort_values("rank")
+df_channel_coefficients = df_coefficients[df_coefficients["channel_id"] == channel_id].set_index("feature")
+df_channel_range = df_range[df_range["channel_id"] == channel_id].set_index("feature")
+
+st.sidebar.markdown(f"**{int(typical['videos'])} videos** in the model")
+st.sidebar.markdown("How to read this page: each suggestion is one step away from your typical video (one trait point, "
+                    "switching a yes/no trait, or doubling the length). The % is how much more (or less) your videos "
+                    "with that step got at day 7, other things equal. It is a pattern in your past videos, not a guarantee.")
+
+col_typical, col_recent, col_length = st.columns(3)
+col_typical.metric("Your typical video: views at day 7", f"{np.expm1(typical['median_log_views_day7']):,.0f}")
+col_recent.metric(f"Your last {info['recent_videos']} videos: views at day 7",
+                  f"{np.expm1(typical['recent_median_log_views_day7']):,.0f}")
+col_length.metric("Typical length", describe("log2_duration", typical["log2_duration"]))
+
+st.header("3 things to try")
+if df_channel_advice.empty:
+    st.info("No feature varies enough on this channel to give advice yet.")
+cards = st.columns(3)
+for card, (_, row) in zip(cards, df_channel_advice.iterrows()):
+    feature = row["feature"]
+    step = df_features.loc[feature, "step"]
+    sign = 1 if row["direction"] == "more" else -1
+    now = typical[feature]
+    if df_features.loc[feature, "kind"].startswith("trait"):
+        target = min(max(round(now) + sign * step, 0), 4 if df_features.loc[feature, "kind"] == "trait" else 1)
+    elif feature == "log2_duration":
+        target = min(now + sign * step, np.log2(30 * 60))
+    else:
+        target = now + sign * step
+    with card:
         if feature == "log2_duration":
-            values[feature] = float(np.log2(max(round(2 ** channel[feature] / 60, 1), 0.1) * 60))
-        elif kind not in ["upload_block", "weekday"]:
-            values[feature] = float(round(channel[feature]))
-    block_shares = {block: channel.get(f"upload_{block}", np.nan) for block in UPLOAD_BLOCKS}
-    block_shares["afternoon (12-18)"] = 1 - np.nansum([share for block, share in block_shares.items() if block != "afternoon (12-18)"])
-    values["upload_block"] = max(block_shares, key=lambda block: np.nan_to_num(block_shares[block], nan=-1))
-    day_shares = {day: channel.get(f"day_{day}", np.nan) for day in WEEKDAYS}
-    day_shares["Monday"] = 1 - np.nansum([share for day, share in day_shares.items() if day != "Monday"])
-    values["weekday"] = max(day_shares, key=lambda day: np.nan_to_num(day_shares[day], nan=-1))
-    return values
-
-
-def as_feature_vector(values):
-    """Slider values -> model feature values (upload block and weekday become their dummy columns)."""
-    vector = {}
-    for feature in features:
-        kind = df_feature_info.loc[feature, "kind"]
-        if kind == "upload_block":
-            vector[feature] = float(feature == f"upload_{values['upload_block']}")
-        elif kind == "weekday":
-            vector[feature] = float(feature == f"day_{values['weekday']}")
-        else:
-            vector[feature] = values[feature]
-    return pd.Series(vector)
-
-
-typical = typical_values()
-
-
-def push_to_widgets(values):
-    """Write values into the widgets' own session state. Streamlit restores a widget from its key on every rerun,
-    so this (not a widget's default value) is what moves the sliders after Suggest or Reset."""
-    st.session_state["values"] = dict(values)
-    st.session_state["w_duration"] = float(round(2 ** values["log2_duration"] / 60, 1))
-    st.session_state["w_block"] = values["upload_block"]
-    st.session_state["w_day"] = values["weekday"]
-    for feature in features:
-        kind = df_feature_info.loc[feature, "kind"]
-        if kind in ["trait", "trait_binary"] or feature in ["title_length", "n_tags"]:
-            st.session_state[f"w_{feature}"] = int(round(values[feature]))
-        elif feature in ["has_caption", "paid_placement"]:
-            st.session_state[f"w_{feature}"] = bool(values[feature] >= 0.5)
-
-
-state_key = f"{format_name}|{channel['channel_id']}"
-if st.session_state.get("loaded_for") != state_key:
-    push_to_widgets(typical)
-    st.session_state["loaded_for"] = state_key
-    st.session_state.pop("suggested", None)
-
-
-def suggest():
-    """Best single-feature moves from the typical video, ranked by predicted gain on the chosen metric; a move counts
-    only if at least 95% of bootstrap refits agree it helps (the same bar as a 'clear effect'). Traits move at most MAX_TRAIT_MOVE levels; subject-matter
-    traits (the creator's niche) and traits whose AI tags disagreed with human tags are never suggested."""
-    draws = bootstrap[(format_name, sort_target)]
-    base = as_feature_vector(typical)
-    candidates = []
-    for feature in features:
-        kind = df_feature_info.loc[feature, "kind"]
-        if kind in ["trait", "trait_binary"] and (df_feature_info.loc[feature, "group"] in NICHE_GROUPS
-                                                  or df_feature_info.loc[feature, "triage"] == UNRELIABLE):
-            continue
-        if kind in ["trait", "trait_binary"]:
-            top = int(df_feature_info.loc[feature, "slider_max"])
-            start = int(round(typical[feature]))
-            options = [level for level in range(max(0, start - MAX_TRAIT_MOVE), min(top, start + MAX_TRAIT_MOVE) + 1) if level != start]
-            for level in options:
-                candidates.append((feature, level))
-        elif feature == "log2_duration":
-            candidates += [(feature, typical[feature] + 1), (feature, typical[feature] - 1)]
+            name = "Longer videos" if sign > 0 else "Shorter videos"
         elif feature == "title_length":
-            candidates += [(feature, typical[feature] + 10), (feature, max(5, typical[feature] - 10))]
-        elif feature == "n_tags":
-            candidates += [(feature, typical[feature] + 5), (feature, max(0, typical[feature] - 5))]
-        elif kind == "numeric":
-            candidates.append((feature, 1 - round(typical[feature])))
-    for block in UPLOAD_BLOCKS:
-        if block != typical["upload_block"]:
-            candidates.append(("upload_block", block))
-    for day in WEEKDAYS:
-        if day != typical["weekday"]:
-            candidates.append(("weekday", day))
-    scored = []
-    for feature, value in candidates:
-        moved = dict(typical)
-        moved[feature] = value
-        diff = as_feature_vector(moved) - base
-        gains = draws[diff.index].fillna(0).values @ diff.values
-        if (gains > 0).mean() >= 0.95:
-            scored.append((float(np.median(gains)), feature, value))
-    chosen = {}
-    for gain, feature, value in sorted(scored, reverse=True):
-        if feature not in chosen:
-            chosen[feature] = value
-        if len(chosen) == SUGGESTIONS:
-            break
-    values = dict(typical)
-    values.update(chosen)
-    push_to_widgets(values)
-    st.session_state["suggested"] = list(chosen)
+            name = "Longer titles" if sign > 0 else "Shorter titles"
+        else:
+            name = f"{row['direction'].capitalize()} {row['label'].lower()}"
+        st.subheader(f"{row['rank']}. {name}")
+        st.markdown(f"**{row['pct_change_per_step']:+.0f}%** views at day 7 per step")
+        st.markdown(f"Your typical video: **{describe(feature, now)}** → try **{describe(feature, target)}**")
+        definition = df_features.loc[feature, "definition"]
+        if isinstance(definition, str) and definition:
+            st.caption(definition)
+        if df_features.loc[feature, "triage"] == "recalibrate":
+            st.caption("The AI's score for this trait agreed with human taggers only roughly: treat the size as a rough guide.")
 
+st.header("Try it")
+st.caption("Move the three suggested features; the estimate is the change against your typical video, from your channel's model.")
+total_log_change = 0.0
+sliders = st.columns(3)
+for slider_column, (_, row) in zip(sliders, df_channel_advice.iterrows()):
+    feature = row["feature"]
+    kind = df_features.loc[feature, "kind"]
+    slope = df_channel_coefficients.loc[feature, "slope_per_unit"]
+    now = float(typical[feature])
+    with slider_column:
+        if feature == "log2_duration":
+            low_minutes = max(3.0, 2 ** df_channel_range.loc[feature, "low"] / 60)
+            high_minutes = min(30.0, 2 ** df_channel_range.loc[feature, "high"] / 60)
+            minutes = st.slider(row["label"].replace(" (doubled)", " (minutes)"), round(min(low_minutes, 2 ** now / 60), 1),
+                                round(max(high_minutes, 2 ** now / 60), 1), round(2 ** now / 60, 1), 0.5)
+            new_value = np.log2(minutes * 60)
+        elif kind == "trait":
+            new_value = st.slider(row["label"] + " (0-4)", 0, 4, int(round(now)))
+        elif kind == "trait_binary":
+            new_value = 1.0 if st.toggle(row["label"], value=now >= 0.5) else 0.0
+        else:
+            new_value = st.slider(row["label"], float(df_channel_range.loc[feature, "low"]),
+                                  float(df_channel_range.loc[feature, "high"]), now)
+    total_log_change += slope * (new_value - now)
 
-values = st.session_state["values"]
+st.metric("Estimated views at day 7 compared with your typical video", f"{round(np.expm1(total_log_change) * 100):+d}%" if round(np.expm1(total_log_change) * 100) != 0 else "no change")
 
-col_buttons = st.columns([1, 1, 4])
-col_buttons[0].button("Suggest 3 changes", on_click=suggest, type="primary")
-col_buttons[1].button("Reset to my typical video", on_click=lambda: (push_to_widgets(typical), st.session_state.pop("suggested", None)))
-if st.session_state.get("suggested") is not None and st.session_state.get("loaded_for") == state_key:
-    readable = {"upload_block": f"upload in the {st.session_state['values']['upload_block']}",
-                "weekday": f"upload on {st.session_state['values']['weekday']}"}
-    names = [readable.get(feature) or df_feature_info.loc[feature, "label"] for feature in st.session_state["suggested"]]
-    col_buttons[2].info("Suggested: " + ", ".join(names) if names else "No single change clearly helps this creator.")
+st.header("How sure we are")
+col_direction, col_gap, col_explained = st.columns(3)
+col_direction.metric("Advice that pointed the right way on later videos",
+                     f"{backtest['newest 20%_right_share'] * 100:.0f}%",
+                     f"{(backtest['newest 20%_right_share'] - backtest['newest 20%_random_right_share']) * 100:+.0f} points vs random advice",
+                     help="Each channel's model learned from its oldest 80% of videos and suggested 3 changes; we checked whether "
+                          "those features went with more views among its newest 20%. Random suggestions score about 50%.")
+col_gap.metric("Views gap, middle channel", f"{backtest['newest 20%_gap_median_pct']:+.0f}%",
+               help="Among the newest 20% of each channel's videos, those that followed the advice more closely got this many "
+                    "more views at day 7 than those that followed it less (middle channel).")
+col_explained.metric("Share of view differences explained, middle channel",
+                     f"{backtest['newest 20%_median_channel_share_explained'] * 100:.0f}%",
+                     help="Most of what makes one video beat another is not in our features (topic timing, thumbnails, luck). "
+                          "The advice is a nudge, not a formula.")
+st.caption("The model finds patterns in your past videos; it cannot prove that a change causes more views. "
+           "Try one change at a time and compare with your recent videos.")
 
-cards_area = st.container()
-
-st.divider()
-
-
-def effect_text(feature):
-    row = df_rank.loc[feature]
-    flag = "clear effect" if row["driver"] else "unclear"
-    return f"{row['lift']:+.0%} {sort_target} per step ({flag}; range {row['low']:+.0%} to {row['high']:+.0%})"
-
-
-left, right = st.columns(2)
-with left:
-    st.subheader("Length, title and upload")
-    max_minutes = 3.0 if format_name == "Shorts" else 30.0
-    st.session_state["w_duration"] = float(np.clip(st.session_state["w_duration"], 0.1 if format_name == "Shorts" else 3.0, max_minutes))
-    new_minutes = st.slider("Video length (minutes)", 0.1 if format_name == "Shorts" else 3.0, max_minutes, step=0.1,
-                            key="w_duration", help=effect_text("log2_duration"))
-    values["log2_duration"] = float(np.log2(max(new_minutes * 60, 1)))
-    if "title_length" in features:
-        values["title_length"] = st.slider("Title length (characters)", 5, 100, key="w_title_length", help=effect_text("title_length"))
-    if "n_tags" in features:
-        values["n_tags"] = st.slider("YouTube tags", 0, 40, key="w_n_tags", help=effect_text("n_tags"))
-    for feature in ["has_caption", "paid_placement"]:
-        if feature in features:
-            values[feature] = float(st.checkbox(df_feature_info.loc[feature, "label"], key=f"w_{feature}", help=effect_text(feature)))
-    values["upload_block"] = st.selectbox("Upload time (Pacific)", UPLOAD_BLOCKS, key="w_block")
-    values["weekday"] = st.selectbox("Upload day", WEEKDAYS, key="w_day")
-
-    contrib_area = st.container()
-
-with right:
-    st.subheader("Content traits (0 = absent ... 4 = the whole video is this)")
-    st.caption("Subject-matter traits are your niche: you can explore them, but Suggest never changes them. "
-               "⚠ marks traits where the AI's tags did not match human tags on hand-checked videos; treat those effects with care.")
-    trait_features = [feature for feature in features if df_feature_info.loc[feature, "kind"] in ["trait", "trait_binary"]]
-    if not show_all:
-        trait_features = [feature for feature in trait_features if df_rank.loc[feature, "driver"]]
-    groups = df_feature_info.loc[trait_features, "group"].unique() if trait_features else []
-    for group in groups:
-        group_features = sorted([feature for feature in trait_features if df_feature_info.loc[feature, "group"] == group],
-                                key=lambda feature: -abs(df_rank.loc[feature, "lift"]))
-        with st.expander(f"{group} ({len(group_features)})", expanded=True):
-            for feature in group_features:
-                top = int(df_feature_info.loc[feature, "slider_max"])
-                label = f"{df_feature_info.loc[feature, 'label']}  ·  {df_rank.loc[feature, 'lift']:+.0%}"
-                if df_feature_info.loc[feature, "triage"] == UNRELIABLE:
-                    label += "  ·  ⚠ AI tag less reliable"
-                help_text = f"{df_feature_info.loc[feature, 'definition']}\n\n{effect_text(feature)}. Your typical: {typical[feature]:.0f}"
-                values[feature] = float(st.slider(label, 0, top, key=f"w_{feature}", help=help_text))
-    if not trait_features:
-        st.caption("No trait has a clear effect for this format; tick 'Show features without a clear effect'.")
-
-st.session_state["values"] = values
-diff = as_feature_vector(values) - as_feature_vector(typical)
-typical_numbers = {"views": channel["typical_views"], "likes": channel["typical_likes"], "likes per 1k views": channel["typical_like_rate"]}
-cards = cards_area.columns(3)
-for card, target in zip(cards, TARGETS):
-    draws = bootstrap[(format_name, target)]
-    change = np.exp(float(coef[target].reindex(diff.index).fillna(0) @ diff)) - 1
-    spread = np.exp(draws[diff.index].fillna(0).values @ diff.values) - 1
-    low, high = np.percentile(spread, [5, 95])
-    predicted = typical_numbers[target] * (1 + change)
-    unit = "" if target != "likes per 1k views" else " per 1k views"
-    card.metric(f"Predicted {target}", f"{predicted:,.0f}{unit}" if target != "likes per 1k views" else f"{predicted:.1f}{unit}",
-                f"{change:+.0%} vs typical", delta_color="normal")
-    typical_text = f"{typical_numbers[target]:.1f}" if target == "likes per 1k views" else f"{typical_numbers[target]:,.0f}"
-    card.caption(f"Typical: {typical_text}. 90% range of the change: {low:+.0%} to {high:+.0%}")
-
-contrib_area.subheader("Where the change comes from")
-contributions = (coef[sort_target].reindex(diff.index).fillna(0) * diff)
-contributions = contributions[contributions.abs() > 1e-9]
-if len(contributions):
-    group_names = {"upload_block": "Upload time", "weekday": "Upload day"}
-    contributions = contributions.groupby(
-        [group_names.get(df_feature_info.loc[feature, "kind"], df_feature_info.loc[feature, "label"]) for feature in contributions.index]).sum()
-    df_contrib = pd.DataFrame({"change": (np.exp(contributions) - 1) * 100})
-    contrib_area.bar_chart(df_contrib.sort_values("change"), horizontal=True, y_label="% change in " + sort_target)
-else:
-    contrib_area.caption("Move a slider or press Suggest to see what each change adds.")
-
+with st.expander("Everything the model learned about your channel"):
+    df_show = df_channel_coefficients[df_channel_coefficients["candidate"] & df_channel_coefficients["varies_on_channel"]]
+    df_show = df_show.reindex(df_show["pct_change_per_step"].abs().sort_values(ascending=False).index).head(15)[::-1]
+    fig, ax = plt.subplots(figsize=(8, 5))
+    colors = [RED if feature in df_channel_advice["feature"].values else GREY for feature in df_show.index]
+    ax.barh(df_show["label"], df_show["pct_change_per_step"], color=colors)
+    ax.axvline(0, color=DARK, linewidth=0.8)
+    ax.set_xlabel("% views at day 7 per step (red = suggested)")
+    for side in ["top", "right"]:
+        ax.spines[side].set_visible(False)
+    st.pyplot(fig)
+    st.caption("The 15 largest changeable features. Subject matter and traits the AI tags unreliably are never suggested; "
+               "a feature already at the end of its scale on your typical video isn't either.")
