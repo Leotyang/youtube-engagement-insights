@@ -77,6 +77,12 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-10 (afternoon, feature labels):** Features now carry a display label, `actionability` = actionable (64) /
+  abstract (12: changeable but a judgment, e.g. relatability) / fixed (29: subject, genre, upload date, legal labels), and
+  `rough_tag` (11 concrete traits Gemini tags unreliably), set in `build_dataset.add_actionability`. The advice set
+  (`candidate`, 42) and every backtest number are unchanged. The deck's feature slide was recolored in place by
+  `deck/update_feature_slide.py`; the app colors its chart and lists the three groups. The live deck no longer matches
+  `build_final_deck.py` (slides re-created with new ids, hand edits): change it in place, never rebuild.
 - **2026-12-10 (night, final deliverables):** Advice now respects the trait scale (no "more" at 4 of 4, no "less" at 0;
   `SCALE_LIMITS` in `channel_model.py`). Final numbers: right 65% of 65 (newest 20%) / 57% of 190 (three periods) /
   59% pooled vs ~50% random; middle-channel views gap +13% / +14%; ridge and general curve kept (ties). Leo's six open

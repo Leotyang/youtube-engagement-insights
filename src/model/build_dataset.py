@@ -61,6 +61,12 @@ META_FEATURES = {
     "upload_years": ("Upload date (years)", "Time control", "time", 1),
 }
 WEEKDAYS = ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# How a creator could act on each feature (for display only; the advice set is "candidate"). Abstract = changeable in
+# principle but a judgment rather than something you can point to in the video. Fixed = the niche, the calendar trend,
+# and legal or contract labels (paid placement must be declared when a video is sponsored, so never advise on it).
+ABSTRACT_FEATURES = ["relatability", "wholesome_feel_good", "inspirational_motivational", "high_energy", "calm_relaxing", "emotional",
+                     "production", "visual_dependency", "curiosity_gap_hook", "community_callbacks", "advice_tips", "experiment"]
+FIXED_FEATURES = ["upload_years", "made_for_kids", "licensed_content", "paid_placement"]
 
 
 def bq_client():
@@ -194,6 +200,14 @@ def feature_info(feature_columns):
     is_trait = df_info["kind"].str.startswith("trait")
     df_info["candidate"] = ((is_trait & (df_info["group"] != "Subject Matter") & (df_info["triage"] != "drop or redefine"))
                             | df_info.index.isin(["log2_duration", "title_length"]))
+    return add_actionability(df_info)
+
+
+def add_actionability(df_info):
+    """'actionable', 'abstract' or 'fixed' per feature, and rough_tag for actionable traits the AI tags unreliably."""
+    is_fixed = df_info["group"].isin(["Subject Matter", "YouTube category"]) | df_info.index.isin(FIXED_FEATURES)
+    df_info["actionability"] = np.where(is_fixed, "fixed", np.where(df_info.index.isin(ABSTRACT_FEATURES), "abstract", "actionable"))
+    df_info["rough_tag"] = (df_info["actionability"] == "actionable") & (df_info["triage"] == "drop or redefine")
     return df_info
 
 

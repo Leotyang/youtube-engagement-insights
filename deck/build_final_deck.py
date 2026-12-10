@@ -19,9 +19,13 @@ FIGURE_COMMIT = "5e7e0defbbf5d249f3f5e58ddb41322f852d996b"
 FIGURE_URL = f"https://raw.githubusercontent.com/Leotyang/youtube-engagement-insights/{FIGURE_COMMIT}/docs/figures/"
 FIGURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "figures")
 # Cleaned template slides that new slides are copied from; --cleanup deletes them, so restore them before rebuilding.
+# Since 2026-12-10 the live deck no longer matches this script: most slides were re-created with new ids (h26888...) and
+# teammates edit it by hand, so a rebuild would wipe their edits. Change the live deck in place instead
+# (deck/update_feature_slide.py is an example).
 BASES = {"white": "zz_test_white", "red": "zz_test_red", "card": "zz_test_red2", "cover": "zz_test_cover"}
 TEMPLATE_ATTRIBUTION = "g3193b015d38_2_479"
 RED, DARK, BODY, MUTED, LIGHT, WHITE, GREEN, AMBER = "FF0F16", "393838", "595959", "8A8A8A", "F2F2F2", "FFFFFF", "2E7D32", "E08A00"
+PINK = "FFC9CB"
 TITLE_FONT, BODY_FONT = "Roboto", "Albert Sans"
 
 
@@ -362,8 +366,8 @@ def s_features(p):
             label = label.replace(prefix, "")
         return label[:3] if label in ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] else label
 
-    r = header(p, "02 · Data", "105 features per video: what we can suggest",
-               "Red = can become advice (42). White = in the model so other features don't take its credit (63)")
+    r = header(p, "02 · Data", "105 features: what a creator can change",
+               "Red = can change (64).  Pink = changeable but vague, hard to tag (12).  White = fixed, a control only (29)")
     groups = [["Format", 3], ["Subject matter", 2], ["Tone and Emotion", 1], ["Production", 1], ["Audience Hooks", 1],
               ["Length and text|Time control", 1], ["Flags", 1], ["Upload time", 1], ["YouTube category", 1]]
     pitch, box_w, box_h, row_pitch, top = 8.9 / 12, 0.69, 0.205, 0.235, 1.72
@@ -379,13 +383,15 @@ def s_features(p):
         for index, row in enumerate(df_group.itertuples()):
             x = 0.55 + (column + index // per_column) * pitch
             y = top + (index % per_column) * row_pitch
-            suggest = bool(row.candidate)
-            r += label_box(p, f"{p}_x{column}_{index}", x, y, box_w, box_h, short(row.label), fill=RED if suggest else WHITE,
-                           line=None if suggest else "BDBDBD", size=5.5, color=WHITE if suggest else BODY)
+            fill, line, color = {"actionable": [RED, None, WHITE], "abstract": [PINK, None, DARK],
+                                 "fixed": [WHITE, "BDBDBD", BODY]}[row.actionability]
+            r += label_box(p, f"{p}_x{column}_{index}", x, y, box_w, box_h, short(row.label) + (" ★" if row.rough_tag else ""),
+                           fill=fill, line=line, size=5.5, color=color)
         column += width
     r += text(p, p + "_note", 1.35, 4.42, 7.2, 0.4,
-              "Never suggested: subject matter (that's the creator's niche), the 23 traits the AI tags unreliably, and metadata like upload time "
-              "(kept as controls). Upload date controls for channel growth.", size=8, color=MUTED, line_spacing=110)
+              "★ = concrete, but the AI tagged it unreliably. Fixed: subject and genre (the niche), upload date (the channel's growth "
+              "trend), and legal labels. Advice today picks from 42: the reliably tagged traits plus length and title length.",
+              size=8, color=MUTED, line_spacing=110)
     return r
 
 
@@ -648,9 +654,12 @@ SLIDES = [
      "table, one row per video, that the model reads."],
     ["fdk06", "white", s_data, "The funnel. We track 15,025 videos from 53 channels; 13,680 are tagged. We keep long-form videos (3 to 30 minutes) at least "
      "7 days old, on channels with at least 25 of them: 3,594 videos from 23 channels. Everything is frozen on the December 9 snapshot."],
-    ["fdk07", "white", s_features, "Every video is described by 105 features. 76 traits come from Gemini watching the video, scored 0 to 4 or yes/no; 29 come "
-     "from the YouTube API. Only the red ones can become advice: subject matter is the creator's niche, the unreliable traits are kept as controls "
-     "only, and upload time, category and flags are controls. Keeping the controls in stops other features from taking their credit."],
+    ["fdk07", "white", s_features, "Every video is described by 105 features. 76 traits come from Gemini watching the video, scored 0 to 4 or yes or no; 29 "
+     "come from the YouTube API. Red ones a creator can change on the next video: format, production, hooks, tone, length, upload time. Pink ones "
+     "can change in principle but are a judgment call, like relatability or production quality: hard to define, hard to tag, and 'be more "
+     "relatable' isn't a plan. White ones are fixed: the creator's niche, the channel's growth over time, and legal labels like made for kids. "
+     "A star means the trait is concrete but Gemini disagreed with our hand tags. Advice today picks from the 42 reliably tagged ones. Every "
+     "feature stays in the model so the others don't take its credit."],
     ["fdk08", "white", s_tags, "Can we trust the AI's tags? On 23 videos we tagged by hand, Gemini puts traits in about the same order as we do (rank "
      "agreement 0.69), but its exact scores match no better than scoring everything 0. So we grouped traits by agreement and only let the trusted "
      "and recalibrated ones become advice. A model 10 times more expensive was only slightly better, so we kept Flash-Lite."],

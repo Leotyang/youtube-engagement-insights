@@ -18,7 +18,7 @@ import pandas as pd
 import streamlit as st
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
-RED, GREY, DARK = "#E62117", "#9E9E9E", "#282828"
+RED, GREY, PINK, DARK = "#E62117", "#9E9E9E", "#F7B5B9", "#282828"
 DEMO_CHANNEL = "First We Feast"
 
 st.set_page_config(page_title="What to try in your next video", layout="wide")
@@ -149,15 +149,32 @@ st.caption("The model finds patterns in your past videos; it cannot prove that a
            "Try one change at a time and compare with your recent videos.")
 
 with st.expander("Everything the model learned about your channel"):
-    df_show = df_channel_coefficients[df_channel_coefficients["candidate"] & df_channel_coefficients["varies_on_channel"]]
+    df_show = df_channel_coefficients[df_channel_coefficients["varies_on_channel"]].join(df_features[["actionability", "rough_tag"]])
+    df_show = df_show[df_show["actionability"] != "fixed"]
     df_show = df_show.reindex(df_show["pct_change_per_step"].abs().sort_values(ascending=False).index).head(15)[::-1]
     fig, ax = plt.subplots(figsize=(8, 5))
-    colors = [RED if feature in df_channel_advice["feature"].values else GREY for feature in df_show.index]
-    ax.barh(df_show["label"], df_show["pct_change_per_step"], color=colors)
+    colors = [RED if feature in df_channel_advice["feature"].values else PINK if df_show.loc[feature, "actionability"] == "abstract" else GREY
+              for feature in df_show.index]
+    ax.barh([label + (" ★" if rough else "") for label, rough in zip(df_show["label"], df_show["rough_tag"])],
+            df_show["pct_change_per_step"], color=colors)
     ax.axvline(0, color=DARK, linewidth=0.8)
-    ax.set_xlabel("% views at day 7 per step (red = suggested)")
+    ax.set_xlabel("% views at day 7 per step")
     for side in ["top", "right"]:
         ax.spines[side].set_visible(False)
     st.pyplot(fig)
-    st.caption("The 15 largest changeable features. Subject matter and traits the AI tags unreliably are never suggested; "
-               "a feature already at the end of its scale on your typical video isn't either.")
+    st.caption("The 15 largest features you could change. Red = suggested above. Grey = something you can change. "
+               "Pink = changeable but vague and hard to tag, so read it loosely. ★ = the AI tags this trait unreliably. "
+               "Suggestions only come from reliably tagged traits plus length and title length, and never from a feature "
+               "already at the end of its scale on your typical video. Fixed features (subject matter, genre, upload date, "
+               "legal labels) stay in the model as controls but aren't shown.")
+
+with st.expander("The 105 features the model looks at"):
+    df_actionable = df_features[df_features["actionability"] == "actionable"]
+    df_abstract = df_features[df_features["actionability"] == "abstract"]
+    df_fixed = df_features[df_features["actionability"] == "fixed"]
+    col_actionable, col_abstract, col_fixed = st.columns(3)
+    col_actionable.markdown(f"**You can change ({len(df_actionable)})**  \n"
+                            + ", ".join(label + (" ★" if rough else "") for label, rough in zip(df_actionable["label"], df_actionable["rough_tag"])))
+    col_abstract.markdown(f"**Changeable but vague, hard to tag ({len(df_abstract)})**  \n" + ", ".join(df_abstract["label"]))
+    col_fixed.markdown(f"**Fixed, kept as controls ({len(df_fixed)})**  \n" + ", ".join(df_fixed["label"]))
+    st.caption("★ = a concrete trait the AI's tags disagreed with human tags on, in a check of 23 hand-tagged videos.")
