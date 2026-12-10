@@ -90,7 +90,7 @@ fig, ax = plt.subplots(figsize=(9, 5))
 typical_values = df_mart.loc[channel_rows, features].median()
 bar_labels = []
 for feature in top.index:
-    label = df_info.loc[feature, "label"]
+    label = df_info.loc[feature, "label"].split(" / ")[0]
     limits = cm.SCALE_LIMITS.get(df_info.loc[feature, "kind"])
     if feature not in lift.index and limits and top[feature] > 0 and typical_values[feature] >= limits[1]:
         label += f"  (already {limits[1]:.0f} of {limits[1]:.0f})"
@@ -151,10 +151,10 @@ for ax, feature in zip(np.atleast_1d(axes), lift_old.index):
     ax.set_yscale("log")
     if feature != "log2_duration":
         ax.set_xticks(range(int(x_new.min()), int(x_new.max()) + 1))
-    ax.set_xlabel("Length (minutes)" if feature == "log2_duration" else f"{df_info.loc[feature, 'label']} (0-4)")
+    ax.set_xlabel("Length (minutes)" if feature == "log2_duration" else f"{df_info.loc[feature, 'label'].split(' / ')[0]} (0 to 4)")
     direction = "more" if lift_old[feature] > 0 else "less"
     verdict = ("RIGHT (barely)" if abs(correlation) < 0.05 else "RIGHT") if right else "WRONG"
-    ax.set_title(f"Said: {direction} {df_info.loc[feature, 'label'].lower().replace(' (doubled)', '')}\nnewest videos: r = {correlation:+.2f}, {verdict}",
+    ax.set_title(f"Said: {direction} {df_info.loc[feature, 'label'].split(' / ')[0].lower().replace(' (doubled)', '')}\nnewest videos: r = {correlation:+.2f}, {verdict}",
                  loc="left", fontsize=11.5, color=GREEN if right else RED)
     print("check:", df_info.loc[feature, "label"], direction, "r =", round(correlation, 2), "right" if right else "wrong")
 np.atleast_1d(axes)[0].set_ylabel("Views at day 7 (log scale)")
