@@ -77,6 +77,11 @@ Update this section (newest entry on top) as the project progresses — data sou
 finalized, methods chosen/changed, key findings, blockers, pivots, etc. Keep entries
 short; this is a running log, not a report.
 
+- **2026-12-10 (day-7 rerun on the 12-09 freeze):** The 12-09 ingest landed at 00:02 UTC, so the mart, notebook 15 and
+  exports were rebuilt on it: 3,594 videos, day 7 recorded for 431. Same choices (general curve, ridge 1,000); advice
+  right 67% of 64 / 62% of 189, middle-channel views gap +12% / +5%, drift still +47%. Elastic net is now +5.4 points
+  on three periods alone (+3.4 pooled, still a tie), which sharpens "For Leo" item 1. The repo folder is now
+  `youtube-engagement-insights` (was `DSO_585_project`).
 - **2026-12-09 (day-7 build, branch `leotyang/model`):** Built the final setup from `docs/MODELING_ASSUMPTIONS.md` on
   Leo's Linux machine, on the 12-08 snapshot (12-09 not ingested yet). `src/model/`: `build_dataset.py` (mart table
   `youtube.mart_long_form_videos` + CSV: 3,582 tagged long-form videos, 23 channels, day 7 recorded for 419 and
