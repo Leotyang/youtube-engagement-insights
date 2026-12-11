@@ -15,6 +15,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
@@ -44,6 +45,64 @@ def describe(feature, value):
     if df_features.loc[feature, "kind"] == "trait_binary":
         return "yes" if value >= 0.5 else "no"
     return f"{value:.0f} of 4"
+
+
+LEG_COLORS = ["#1F6FEB", "#F28C28", "#8E44AD"]
+
+
+def landscape(settings):
+    """3-D picture of the model around the typical video: the first two features are the floor, height is predicted views
+    against the typical video, and the third feature lifts or lowers the whole surface. The path from the grey dot to
+    the red one shows what each feature adds. Everything is an exact slice of the channel's model."""
+    first, second, third = settings
+    surface = first["grid_change"][None, :] + second["grid_change"][:, None]
+    z_low = np.expm1(sum(setting["grid_change"].min() for setting in settings)) * 100
+    z_high = np.expm1(sum(setting["grid_change"].max() for setting in settings)) * 100
+    z_pad = (z_high - z_low) * 0.12
+    fig = go.Figure()
+    fig.add_surface(x=first["grid"], y=second["grid"], z=np.expm1(surface) * 100, opacity=0.55, showscale=False,
+                    colorscale=[[0, "#F2F2F2"], [1, "#9E9E9E"]], hoverinfo="skip",
+                    contours={"x": {"show": True, "color": "white"}, "y": {"show": True, "color": "white"}})
+    if abs(third["change"]) > 0.001:
+        fig.add_surface(x=first["grid"], y=second["grid"], z=np.expm1(surface + third["change"]) * 100, opacity=0.45,
+                        showscale=False, colorscale=[[0, "#FFB3B3"], [1, "#E62117"]], hoverinfo="skip")
+    point = [first["start"], second["start"], 0.0]
+    fig.add_scatter3d(x=[point[0]], y=[point[1]], z=[0], mode="markers+text", marker={"size": 7, "color": "#6A6A6A"},
+                      text=["typical video"], textposition="bottom center", textfont={"size": 13, "color": "#595959"}, hoverinfo="skip")
+    log_change = 0.0
+    for position, setting in enumerate(settings):
+        if abs(setting["change"]) < 0.001:
+            continue
+        log_change += setting["change"]
+        end = point.copy()
+        if position < 2:
+            end[position] = setting["shown"]
+        # A straight leg would cut under the curved surface, so the leg is drawn through the model's own values.
+        share = np.linspace(0, 1, 20)
+        leg_x, leg_y = point[0] + (end[0] - point[0]) * share, point[1] + (end[1] - point[1]) * share
+        before = log_change - setting["change"]
+        if position < 2:
+            values = leg_x if position == 0 else leg_y
+            leg_z = np.expm1(before + np.interp(values, setting["grid"], setting["grid_change"])) * 100
+        else:
+            leg_z = np.linspace(point[2], np.expm1(log_change) * 100, 20)
+        end[2] = np.expm1(log_change) * 100
+        fig.add_scatter3d(x=leg_x, y=leg_y, z=leg_z, mode="lines", line={"width": 11, "color": LEG_COLORS[position]}, hoverinfo="skip")
+        fig.add_scatter3d(x=[leg_x[10]], y=[leg_y[10]], z=[leg_z[10]], mode="text",
+                          text=[f"<b>{np.expm1(setting['change']) * 100:+.0f}%</b>"],
+                          textposition="middle left" if position == 2 else "bottom center", textfont={"size": 16, "color": LEG_COLORS[position]}, hoverinfo="skip")
+        point = end
+    if log_change or point[2]:
+        fig.add_scatter3d(x=[point[0]], y=[point[1]], z=[point[2]], mode="markers+text", marker={"size": 10, "color": RED},
+                          text=[f"<b>{np.expm1(log_change) * 100:+.0f}%</b>"], textposition="top center",
+                          textfont={"size": 22, "color": RED}, hoverinfo="skip")
+    axis = {"backgroundcolor": "white", "gridcolor": "#E3E3E3", "zeroline": False}
+    fig.update_layout(scene={"xaxis": {"title": first["label"], **axis}, "yaxis": {"title": second["label"], **axis},
+                             "zaxis": {"title": "Views vs typical", "range": [z_low - z_pad, z_high + z_pad], "ticksuffix": "%", **axis},
+                             "aspectratio": {"x": 1.3, "y": 1.1, "z": 0.85},
+                             "camera": {"eye": {"x": -1.0, "y": -1.75, "z": 0.8}, "center": {"x": 0, "y": 0, "z": -0.18}}},
+                      margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=520, showlegend=False, uirevision="keep")
+    return fig
 
 
 df_advice, df_coefficients, df_typical, df_features, df_range, info = load()
@@ -105,31 +164,50 @@ for card, (_, row) in zip(cards, df_channel_advice.iterrows()):
             st.caption("The AI's score for this trait agreed with human taggers only roughly: treat the size as a rough guide.")
 
 st.header("Try it")
-st.caption("Move the three suggested features; the estimate is the change against your typical video, from your channel's model.")
-total_log_change = 0.0
-sliders = st.columns(3)
-for slider_column, (_, row) in zip(sliders, df_channel_advice.iterrows()):
-    feature = row["feature"]
-    kind = df_features.loc[feature, "kind"]
-    slope = df_channel_coefficients.loc[feature, "slope_per_unit"]
-    now = float(typical[feature])
-    with slider_column:
+st.caption("Move a slider and watch your next video move. The first two walk the dot across the grey surface; the third lifts the "
+           "whole surface (red). Drag the picture to turn it.")
+col_sliders, col_picture = st.columns([1, 2.2])
+settings = []
+with col_sliders:
+    for _, row in df_channel_advice.iterrows():
+        feature = row["feature"]
+        kind = df_features.loc[feature, "kind"]
+        now = float(typical[feature])
+        short = row["label"].split(" (")[0].split(" / ")[0]
+        label, start = short, now
         if feature == "log2_duration":
-            low_minutes = max(3.0, 2 ** df_channel_range.loc[feature, "low"] / 60)
-            high_minutes = min(30.0, 2 ** df_channel_range.loc[feature, "high"] / 60)
-            minutes = st.slider(row["label"].replace(" (doubled)", " (minutes)"), round(min(low_minutes, 2 ** now / 60), 1),
-                                round(max(high_minutes, 2 ** now / 60), 1), round(2 ** now / 60, 1), 0.5)
-            new_value = np.log2(minutes * 60)
+            label, short = "Video length (minutes)", "Length"
+            start = round(2 ** now / 60, 1)
+            low = round(min(max(3.0, 2 ** df_channel_range.loc[feature, "low"] / 60), start), 1)
+            high = round(max(min(30.0, 2 ** df_channel_range.loc[feature, "high"] / 60), start), 1)
+            shown = st.slider(label, low, high, start, 0.5)
         elif kind == "trait":
-            new_value = st.slider(row["label"] + " (0-4)", 0, 4, int(round(now)))
+            label, low, high, start = short + " (0-4)", 0, 4, int(round(now))
+            shown = st.slider(label, low, high, start)
         elif kind == "trait_binary":
-            new_value = 1.0 if st.toggle(row["label"], value=now >= 0.5) else 0.0
+            label, low, high, start = short + " (0 = no, 1 = yes)", 0, 1, int(now >= 0.5)
+            shown = int(st.toggle(short, value=now >= 0.5))
         else:
-            new_value = st.slider(row["label"], float(df_channel_range.loc[feature, "low"]),
-                                  float(df_channel_range.loc[feature, "high"]), now)
-    total_log_change += slope * (new_value - now)
-
-st.metric("Estimated views at day 7 compared with your typical video", f"{round(np.expm1(total_log_change) * 100):+d}%" if round(np.expm1(total_log_change) * 100) != 0 else "no change")
+            label = short + " (characters)"
+            low, high = float(df_channel_range.loc[feature, "low"]), float(df_channel_range.loc[feature, "high"])
+            start = min(max(now, low), high)
+            shown = st.slider(label, low, high, start)
+        grid = np.linspace(low, high, 40)
+        slope = df_channel_coefficients.loc[feature, "slope_per_unit"]
+        if feature == "log2_duration":
+            grid_change, change = slope * np.log2(grid / start), slope * np.log2(shown / start)
+        else:
+            grid_change, change = slope * (grid - start), slope * (shown - start)
+        settings.append({"label": label, "short": short, "start": start, "shown": shown, "grid": grid, "grid_change": grid_change, "change": change})
+    total_log_change = sum(setting["change"] for setting in settings)
+    total_pct = round(np.expm1(total_log_change) * 100)
+    st.metric("Estimated views vs typical video", f"{total_pct:+d}%" if total_pct != 0 else "no change")
+    for setting, color in zip(settings, LEG_COLORS):
+        st.markdown(f"<span style='color:{color}'>&#9632; {setting['short']}: <b>{np.expm1(setting['change']) * 100:+.0f}%</b></span>",
+                    unsafe_allow_html=True)
+with col_picture:
+    if len(settings) == 3:
+        st.plotly_chart(landscape(settings), use_container_width=True, key="landscape")
 
 st.header("How sure we are")
 col_direction, col_gap, col_explained = st.columns(3)
